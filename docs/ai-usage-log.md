@@ -65,3 +65,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The first test run failed on my own wrong expectation (CODEOWNERS line 4 vs 3, since the file starts with a comment). Wrote a line-aware CODEOWNERS parser because the library's `parse` drops line numbers.
+
+### 2026-11-03 — Alpha task 6: stack and dependencies analyzer
+- Tool: Claude Code cloud session
+- What it did: Language (manifest ecosystem, TS-vs-JS and no-manifest cases decided by file-extension tally), framework from dependency names, `package` facts for published names, dependency facts (npm/PEP 621/poetry/go.mod), plus a pure `resolveInternalDependencies` with PEP 503 name normalization.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: Malformed manifests produce one warning each and the analyzer falls back to the extension tally; covered by the edge-case fixture.

@@ -17,7 +17,7 @@ describe("fixtures", () => {
 
 describe("registry", () => {
   it("registers the alpha analyzers", () => {
-    expect(Object.keys(analyzers).sort()).toEqual(["owners"]);
+    expect(Object.keys(analyzers).sort()).toEqual(["owners", "stack"]);
   });
 });
 
