@@ -2,6 +2,7 @@
 // analyzers never have to. Used by the seed script and by tests.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { z } from "zod";
+import type { RepoSnapshot } from "../src/discovery";
 import path from "node:path";
 
 const RepoMetadataSchema = z.object({
@@ -11,11 +12,8 @@ const RepoMetadataSchema = z.object({
 });
 export type RepoMetadata = z.infer<typeof RepoMetadataSchema>;
 
-export interface LoadedRepo {
-  metadata: RepoMetadata;
-  /** Repo-relative path -> UTF-8 contents. Excludes metadata.json. */
-  files: Record<string, string>;
-}
+/** A repo on disk: metadata.json plus every other file (repo-relative paths). */
+export type LoadedRepo = RepoSnapshot;
 
 const SKIP_DIRS = new Set([".git"]);
 

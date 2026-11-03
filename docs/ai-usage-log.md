@@ -79,3 +79,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: The fixture `dist/README.md` (rescued from .gitignore in task 3) is what the skip test exercises.
+
+### 2026-11-03 — Alpha task 8: service discovery
+- Tool: Claude Code cloud session
+- What it did: `discoverServices` (repo = service; pnpm-workspace.yaml / npm `workspaces` packages with their own manifest become services) and a pure `analyzeOrg` pipeline (discovery → every registered analyzer → internal edges, slug de-duplication). The contract test now also runs every analyzer at every discovered package root.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: The org test pins all 11 expected internal edges across npm, PyPI (with `acme_pycommon` → `acme-pycommon` normalization) and Go.

@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 8 — Service discovery
+Current task: 9 — Database schema and seed
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -13,7 +13,7 @@ Current task: 8 — Service discovery
 - [x] 5. Owners analyzer
 - [x] 6. Stack and dependencies analyzer
 - [x] 7. Docs analyzer
-- [ ] 8. Service discovery
+- [x] 8. Service discovery
 - [ ] 9. Database schema and seed
 - [ ] 10. Catalog API and page
 - [ ] 11. Service detail API and page
@@ -24,8 +24,9 @@ Current task: 8 — Service discovery
 
 ## What's real vs placeholder
 - Real: pnpm workspace, strict TS, ESLint + Prettier, Vitest, `pnpm check`.
+- Real: analyzers (owners, stack/dependencies, docs), service discovery, internal-dependency resolution; all pure and contract-tested.
 - Fixture data: `fixtures/orgs/acme` is a fictional org (Acme Outfitters); all names and emails are fake (`example.com`).
-- Placeholder: everything else (not built yet).
+- Not built yet: database, API, pages, login, CI, screenshots.
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -35,4 +36,4 @@ Current task: 8 — Service discovery
 None.
 
 ## Next steps
-- Task 8: service discovery (repo = service; monorepo packages).
+- Task 9: Prisma schema + idempotent seed; then reviewer subagent.

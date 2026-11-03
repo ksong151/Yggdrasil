@@ -2,12 +2,17 @@
 // against every fixture repo, plus self-tests proving the checks catch violations.
 import { describe, expect, it } from "vitest";
 import type { Analyzer, RepoFiles } from "@catalog/shared";
+import { discoverServices } from "../src/discovery";
 import { analyzers } from "../src/registry";
 import { contractViolations } from "./contract";
 import { allFixtureRepos } from "./fixtures";
 
 const repos = allFixtureRepos();
-const inputs: RepoFiles[] = repos.map((r) => ({ repo: r.metadata.name, root: "", files: r.files }));
+// Every repo at its root, plus every discovered monorepo package root.
+const inputs: RepoFiles[] = repos.flatMap((r) => {
+  const roots = new Set(["", ...discoverServices(r).services.map((s) => s.root)]);
+  return [...roots].map((root) => ({ repo: r.metadata.name, root, files: r.files }));
+});
 
 describe("fixtures", () => {
   it("loads all 13 acme repos and 3 edge-case repos", () => {
