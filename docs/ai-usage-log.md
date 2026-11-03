@@ -128,3 +128,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: `next dev` silently generated `apps/web/AGENTS.md` with instructions aimed at AI agents. I treated it as dependency output, disabled it (`agentRules: false`), and logged it as decision 8.
+
+### 2026-11-03 — Alpha task 14: CI workflow
+- Tool: Claude Code cloud session
+- What it did: `.github/workflows/ci.yml` on pull requests: Postgres 16 service container, corepack pnpm, `pnpm check`, migrate, seed twice, build. Read-only permissions, no stored secrets (AUTH_SECRET generated per run).
+- Outcome: worked first try
+- Human intervention: none
+- Notable: Simulated it locally from a fresh clone with env vars only (no `.env`) against a new empty database: install → check → migrate → seed ×2 → build passed in ~31s. The real GitHub run hasn't been observed from this session.

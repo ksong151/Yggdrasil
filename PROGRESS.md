@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 14 — CI workflow
+Current task: 15 — Screenshots + RUN_LOCALLY.md
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -19,7 +19,7 @@ Current task: 14 — CI workflow
 - [x] 11. Service detail API and page
 - [x] 12. Dependency graph
 - [x] 13. Dev login placeholder
-- [ ] 14. CI workflow
+- [x] 14. CI workflow
 - [ ] 15. Screenshots with Puppeteer, plus a local run guide
 
 ## What's real vs placeholder
@@ -29,7 +29,8 @@ Current task: 14 — CI workflow
 - Real: Postgres schema + idempotent `pnpm seed` from fixtures (no live GitHub).
 - Real: catalog search/filters, service page, dependency graph, all reading only from Postgres; REST API with 401/403/404 and zod.
 - Placeholder: login is a dev-only credentials provider (`AUTH_DEV_MODE=1`, demo user); GitHub OAuth is not built.
-- Not built yet: CI, screenshots.
+- Real: CI on pull requests (check, migrate, seed twice, build).
+- Not built yet: screenshots.
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -39,4 +40,4 @@ Current task: 14 — CI workflow
 None.
 
 ## Next steps
-- Task 14: CI workflow.
+- Task 15: Puppeteer screenshots + docs/alpha/RUN_LOCALLY.md; then reviewer + definition-of-done checks.
