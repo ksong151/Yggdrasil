@@ -15,6 +15,8 @@ const config: NextConfig = {
   transpilePackages: ["@catalog/shared", "@catalog/db"],
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
+  // Agent context lives in the root CLAUDE.md/AGENTS.md; don't let `next dev` write another.
+  agentRules: false,
 };
 
 export default config;

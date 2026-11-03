@@ -121,3 +121,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: React Flow isn't tested in jsdom (it needs measured DOM sizes). Layout and focus logic are pure and unit-tested instead, and the real rendering gets checked in the Puppeteer screenshots (task 15).
+
+### 2026-11-03 — Alpha task 13: dev login placeholder
+- Tool: Claude Code cloud session
+- What it did: `/signin` with a visible "Dev login — GitHub OAuth coming soon" note and a one-click demo sign-in, a production guard (`instrumentation.ts`) with unit tests, and a test that discovers every API route with `import.meta.glob` and asserts 401 without a session. Verified with curl against `pnpm dev`: 401s signed out, a real session via the credentials callback, then search/detail/graph/focus and all pages returning fixture data.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: `next dev` silently generated `apps/web/AGENTS.md` with instructions aimed at AI agents. I treated it as dependency output, disabled it (`agentRules: false`), and logged it as decision 8.

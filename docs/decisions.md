@@ -98,3 +98,20 @@ Newest last. Each entry: context, decision, alternatives considered.
   left to right (dependents on the left), and recomputed for each focus.
 - **Alternatives**: open on click and focus on hover (no way to explore
   without leaving the page); double-click to open (less discoverable).
+
+## 8. Dev login and Next.js's generated agent rules
+
+- **Date**: 2026-11-03
+- **Context**: The alpha needs a login without OAuth secrets. Separately, `next dev`
+  (16.x) writes an `apps/web/AGENTS.md` telling agents to read Next's bundled docs.
+- **Decision**: Auth.js credentials provider `dev`, registered only when
+  `AUTH_DEV_MODE=1`. It takes no input and can only sign in as the seeded
+  `demo@example.com`. `lib/dev-mode.ts` throws if `AUTH_DEV_MODE=1` with
+  `NODE_ENV=production`, and `instrumentation.ts` calls it at server start, so
+  `next start` refuses to boot that way. `pnpm build` sets `AUTH_DEV_MODE=0`
+  (real env beats `.env`), so production builds never include the dev provider.
+  JWT sessions, no DB adapter. Next's generated agent file is disabled with
+  `agentRules: false`: agent context lives in the root `CLAUDE.md`/`AGENTS.md`,
+  and text written by a dependency isn't treated as instructions.
+- **Alternatives**: a hard-coded fake session in middleware (would skip the
+  real 401 paths); committing Next's AGENTS.md (two sources of agent rules).
