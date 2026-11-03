@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 7 — Docs analyzer
+Current task: 8 — Service discovery
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -12,7 +12,7 @@ Current task: 7 — Docs analyzer
 - [x] 4. Analyzer contract
 - [x] 5. Owners analyzer
 - [x] 6. Stack and dependencies analyzer
-- [ ] 7. Docs analyzer
+- [x] 7. Docs analyzer
 - [ ] 8. Service discovery
 - [ ] 9. Database schema and seed
 - [ ] 10. Catalog API and page
@@ -35,4 +35,4 @@ Current task: 7 — Docs analyzer
 None.
 
 ## Next steps
-- Task 7: docs analyzer.
+- Task 8: service discovery (repo = service; monorepo packages).

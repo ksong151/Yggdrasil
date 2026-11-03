@@ -72,3 +72,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: Malformed manifests produce one warning each and the analyzer falls back to the extension tally; covered by the edge-case fixture.
+
+### 2026-11-03 — Alpha task 7: docs analyzer
+- Tool: Claude Code cloud session
+- What it did: Markdown docs per service (README first), title from ATX/setext heading or filename, plain-text excerpt (front matter, code fences, inline markup stripped, 200-char word-boundary cut); skips node_modules/dist/generated/.github.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: The fixture `dist/README.md` (rescued from .gitignore in task 3) is what the skip test exercises.
