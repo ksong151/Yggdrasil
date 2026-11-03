@@ -107,3 +107,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: Several real bugs the analyzer tests missed (slug collisions, a second dependency name on the same target stored as external). My batch Python edit scripts broke twice because Prettier had rewrapped lines, and once a stray `export -n` dumped the shell environment into the session transcript (nothing written to the repo). Skipped as low value for the alpha: escaped `\#` in CODEOWNERS, duplicate-publisher warnings, and the redundant `orgId` index.
+
+### 2026-11-03 — Alpha task 11: service detail API and page
+- Tool: Claude Code cloud session
+- What it did: `GET /api/services/:id` (401/400/404/403/200), service page with a "Who to contact" callout (low-confidence owners flagged), "Depends on"/"Used by" links, external deps collapsed, docs with excerpts, a muted source file on every fact, and a 404 page. RTL + route tests, and a check of the real queries against seeded Postgres.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: Running the real query showed search for "api" also matches `recommendations` through its description ("…recommendations API"), as intended.

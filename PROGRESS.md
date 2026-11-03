@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 11 — Service detail API and page
+Current task: 12 — Dependency graph
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -16,7 +16,7 @@ Current task: 11 — Service detail API and page
 - [x] 8. Service discovery
 - [x] 9. Database schema and seed
 - [x] 10. Catalog API and page
-- [ ] 11. Service detail API and page
+- [x] 11. Service detail API and page
 - [ ] 12. Dependency graph
 - [ ] 13. Dev login placeholder
 - [ ] 14. CI workflow
@@ -37,4 +37,4 @@ Current task: 11 — Service detail API and page
 None.
 
 ## Next steps
-- Task 11: service detail API + page.
+- Task 12: graph API + React Flow page; then reviewer subagent.
