@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 5 — Owners analyzer
+Current task: 6 — Stack and dependencies analyzer
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -10,7 +10,7 @@ Current task: 5 — Owners analyzer
 - [x] 2. Agent context files
 - [x] 3. Sample fixture org
 - [x] 4. Analyzer contract
-- [ ] 5. Owners analyzer
+- [x] 5. Owners analyzer
 - [ ] 6. Stack and dependencies analyzer
 - [ ] 7. Docs analyzer
 - [ ] 8. Service discovery
@@ -35,4 +35,4 @@ Current task: 5 — Owners analyzer
 None.
 
 ## Next steps
-- Task 5: owners analyzer (CODEOWNERS + manifest fallback).
+- Task 6: stack + dependencies analyzer and internal resolution.

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadOrg, type LoadedRepo } from "../src/load";
+import { loadOrg, type LoadedRepo } from "../loader/load";
 
 export const FIXTURES_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

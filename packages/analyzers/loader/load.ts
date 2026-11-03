@@ -1,13 +1,15 @@
 // Filesystem loader for fixture repos. Not an analyzer: it does I/O so that
 // analyzers never have to. Used by the seed script and by tests.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { z } from "zod";
 import path from "node:path";
 
-export interface RepoMetadata {
-  name: string;
-  description: string;
-  defaultBranch: string;
-}
+const RepoMetadataSchema = z.object({
+  name: z.string().min(1),
+  description: z.string(),
+  defaultBranch: z.string().min(1),
+});
+export type RepoMetadata = z.infer<typeof RepoMetadataSchema>;
 
 export interface LoadedRepo {
   metadata: RepoMetadata;
@@ -30,9 +32,9 @@ function walk(dir: string, base: string, out: Record<string, string>): void {
 }
 
 export function loadRepo(repoDir: string): LoadedRepo {
-  const metadata = JSON.parse(
-    readFileSync(path.join(repoDir, "metadata.json"), "utf8"),
-  ) as RepoMetadata;
+  const metadata = RepoMetadataSchema.parse(
+    JSON.parse(readFileSync(path.join(repoDir, "metadata.json"), "utf8")),
+  );
   const files: Record<string, string> = {};
   walk(repoDir, "", files);
   return { metadata, files };
@@ -43,6 +45,6 @@ export function loadOrg(orgDir: string): LoadedRepo[] {
   return readdirSync(orgDir)
     .sort()
     .map((name) => path.join(orgDir, name))
-    .filter((dir) => statSync(dir).isDirectory())
+    .filter((dir) => statSync(dir).isDirectory() && existsSync(path.join(dir, "metadata.json")))
     .map(loadRepo);
 }

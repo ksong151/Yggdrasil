@@ -58,3 +58,14 @@ Newest last. Each entry: context, decision, alternatives considered.
   config files only, so docs keep their hand-written formatting.
 - **Alternatives**: per-package `.env` files (duplicated values); `dotenv-cli`
   (extra dependency for something Node 22 does natively).
+
+## 5. Session link stays in PROGRESS.md
+
+- **Date**: 2026-11-03
+- **Context**: The reviewer subagent flagged the `Session: https://claude.ai/code/...`
+  line in `PROGRESS.md` against the "no session links" rule. That rule
+  (`CLAUDE.md` → Rules for agents) covers commit messages and PR descriptions;
+  the alpha plan's `PROGRESS.md` format explicitly asks for the session link so a
+  resuming session (or Karl) can find the transcript.
+- **Decision**: Keep it in `PROGRESS.md` only. Never in commits or PR text.
+- **Alternatives**: drop it (loses the resume pointer Karl asked for).

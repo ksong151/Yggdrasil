@@ -7,14 +7,14 @@ An analyzer turns repo files into facts. Types live in `@catalog/shared`
 type Analyzer = (files: RepoFiles) => AnalyzerResult;
 
 interface RepoFiles {
-  repo: string;                            // repo name, e.g. "storefront"
-  root: string;                            // service folder, "" for the repo root
+  repo: string; // repo name, e.g. "storefront"
+  root: string; // service folder, "" for the repo root
   files: Readonly<Record<string, string>>; // whole repo: repo-relative path -> text
 }
 
 interface AnalyzerResult {
-  facts: Fact[];                // owner | language | framework | package | dependency | doc
-  warnings: AnalyzerWarning[];  // { message, source } for malformed or ambiguous input
+  facts: Fact[]; // owner | language | framework | package | dependency | doc
+  warnings: AnalyzerWarning[]; // { message, source } for malformed or ambiguous input
 }
 ```
 
@@ -44,8 +44,14 @@ run `pnpm check`.
 
 ## Enforcement
 
-`test/contract.test.ts` runs every registered analyzer against every repo in
-`fixtures/` twice, with the fake clock set to different times, `fetch` and
-`Math.random` replaced by functions that throw, and the input deep-frozen. It
-checks the two outputs are equal, that the analyzer didn't throw, and that
-every fact's `source.path` exists in the repo.
+- `test/contract.test.ts` runs every registered analyzer against every
+  fixture repo (and every discovered service root) through
+  `contractViolations` in `test/contract.ts`. Each input is run twice: deep-frozen,
+  with `fetch`, `Math.random` and `Date.now` trapped, the fake clock at two
+  different times, and the file keys in reverse order on the second run.
+  The test fails on any throw, any trapped call (even if caught), differing
+  output, or a fact citing a path that isn't in `files` or is outside `root`
+  (repo-level CODEOWNERS excepted). Self-tests prove each check fires.
+- ESLint forbids `fs`, `http(s)`, `child_process`, Prisma, `fetch`,
+  `Math.random`, `Date.now`, `new Date()` and `process.env` in
+  `packages/analyzers/src/`. The fixture loader lives in `loader/`, outside it.

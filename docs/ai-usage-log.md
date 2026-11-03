@@ -51,3 +51,17 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: Renamed the setup skill's "diagnostics" to "warnings" to match the alpha plan's `AnalyzerResult`, so skill, template, and contract agree.
+
+### 2026-11-03 — Reviewer subagent on tasks 1–4
+- Tool: `reviewer` subagent
+- What it did: Reviewed the scaffold/fixtures/contract diff; 1 must fix, 8 should fix, 4 nits.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Its best catch was that the contract test's traps could be swallowed by an analyzer's own try/catch, and that with an empty registry the test proved nothing. Added trap-call tracking and self-tests with deliberately bad analyzers. Its must fix (session link in PROGRESS.md) conflicted with Karl's explicit PROGRESS format, so it was overruled and logged as decision 5.
+
+### 2026-11-03 — Alpha task 5: owners analyzer
+- Tool: Claude Code cloud session
+- What it did: CODEOWNERS (.github/, root, docs/) with line-numbered high-confidence facts via `codeowners-utils` `matchPattern`; package.json/pyproject author+maintainers as low-confidence fallback; shared manifest parsers.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The first test run failed on my own wrong expectation (CODEOWNERS line 4 vs 3, since the file starts with a comment). Wrote a line-aware CODEOWNERS parser because the library's `parse` drops line numbers.

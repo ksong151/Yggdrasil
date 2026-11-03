@@ -1,65 +1,80 @@
-// The analyzer contract (see ../CONTRACT.md), checked for every registered
-// analyzer against every fixture repo.
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Analyzer, AnalyzerResult, RepoFiles } from "@catalog/shared";
+// The analyzer contract (../CONTRACT.md), checked for every registered analyzer
+// against every fixture repo, plus self-tests proving the checks catch violations.
+import { describe, expect, it } from "vitest";
+import type { Analyzer, RepoFiles } from "@catalog/shared";
 import { analyzers } from "../src/registry";
+import { contractViolations } from "./contract";
 import { allFixtureRepos } from "./fixtures";
 
-function deepFreeze<T>(value: T): T {
-  if (value && typeof value === "object") {
-    for (const v of Object.values(value)) deepFreeze(v);
-    Object.freeze(value);
-  }
-  return value;
-}
-
-/** Run an analyzer with the network, randomness and the clock booby-trapped. */
-function runIsolated(analyzer: Analyzer, input: RepoFiles, now: string): AnalyzerResult {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date(now));
-  vi.spyOn(Math, "random").mockImplementation(() => {
-    throw new Error("analyzer used Math.random");
-  });
-  vi.spyOn(globalThis, "fetch").mockImplementation(() => {
-    throw new Error("analyzer used fetch");
-  });
-  return analyzer(input);
-}
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
-
 const repos = allFixtureRepos();
+const inputs: RepoFiles[] = repos.map((r) => ({ repo: r.metadata.name, root: "", files: r.files }));
 
 describe("fixtures", () => {
-  it("loads every fixture repo with metadata", () => {
-    expect(repos.length).toBeGreaterThanOrEqual(13);
-    for (const repo of repos) expect(repo.metadata.name).toBeTruthy();
+  it("loads all 13 acme repos and 3 edge-case repos", () => {
+    expect(repos.map((r) => r.metadata.name)).toHaveLength(16);
+  });
+});
+
+describe("registry", () => {
+  it("registers the alpha analyzers", () => {
+    expect(Object.keys(analyzers).sort()).toEqual(["owners"]);
   });
 });
 
 for (const [name, analyzer] of Object.entries(analyzers)) {
-  describe(`analyzer contract: ${name}`, () => {
-    for (const repo of repos) {
-      const input = (): RepoFiles =>
-        deepFreeze({ repo: repo.metadata.name, root: "", files: { ...repo.files } });
-
-      it(`${repo.metadata.name}: never throws, is deterministic, cites sources`, () => {
-        const first = runIsolated(analyzer, input(), "2020-01-01T00:00:00Z");
-        const second = runIsolated(analyzer, input(), "2031-06-15T12:34:56Z");
-        expect(second).toEqual(first);
-
-        for (const fact of first.facts) {
-          expect(fact.source.repo).toBe(repo.metadata.name);
-          expect(Object.keys(repo.files)).toContain(fact.source.path);
-        }
-        for (const warning of first.warnings) {
-          expect(warning.source.repo).toBe(repo.metadata.name);
-          expect(warning.message).toBeTruthy();
-        }
+  describe(`contract: ${name}`, () => {
+    for (const input of inputs) {
+      it(`${input.repo} (root "${input.root}")`, () => {
+        expect(contractViolations(analyzer, input)).toEqual([]);
       });
     }
   });
 }
+
+describe("contract checks catch violations", () => {
+  const input: RepoFiles = { repo: "r", root: "", files: { "README.md": "# R\n" } };
+  const fact = (path: string, extra = "") => ({
+    kind: "doc" as const,
+    title: `R${extra}`,
+    path,
+    excerpt: "",
+    source: { repo: "r", path },
+  });
+  const bad: Record<string, Analyzer> = {
+    random: () => ({ facts: [fact("README.md", String(Math.random()))], warnings: [] }),
+    "swallowed random": () => {
+      try {
+        Math.random();
+      } catch {
+        // an analyzer catching the trap still violates the contract
+      }
+      return { facts: [], warnings: [] };
+    },
+    clock: () => ({ facts: [fact("README.md", new Date().toISOString())], warnings: [] }),
+    throws: () => {
+      throw new Error("boom");
+    },
+    "missing source path": () => ({ facts: [fact("nope.md")], warnings: [] }),
+    "unstable order": (i) => ({ facts: Object.keys(i.files).map((p) => fact(p)), warnings: [] }),
+  };
+  const twoFiles: RepoFiles = { ...input, files: { "a.md": "", "b.md": "" } };
+
+  for (const [label, analyzer] of Object.entries(bad)) {
+    it(`flags: ${label}`, () => {
+      expect(
+        contractViolations(analyzer, label === "unstable order" ? twoFiles : input),
+      ).not.toEqual([]);
+    });
+  }
+
+  it("flags facts outside the service root", () => {
+    const scoped: RepoFiles = {
+      repo: "r",
+      root: "pkg",
+      files: { "README.md": "", "pkg/a.md": "" },
+    };
+    expect(
+      contractViolations(() => ({ facts: [fact("README.md")], warnings: [] }), scoped),
+    ).toEqual(['doc fact citing r:README.md: outside root "pkg"']);
+  });
+});

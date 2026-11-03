@@ -12,7 +12,7 @@ try {
 }
 
 const config: NextConfig = {
-  transpilePackages: ["@catalog/shared", "@catalog/analyzers", "@catalog/db"],
+  transpilePackages: ["@catalog/shared", "@catalog/db"],
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
 };
