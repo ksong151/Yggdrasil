@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 10 — Catalog API and page
+Current task: 10b — address reviewer findings on tasks 5–9
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -15,7 +15,7 @@ Current task: 10 — Catalog API and page
 - [x] 7. Docs analyzer
 - [x] 8. Service discovery
 - [x] 9. Database schema and seed
-- [ ] 10. Catalog API and page
+- [x] 10. Catalog API and page
 - [ ] 11. Service detail API and page
 - [ ] 12. Dependency graph
 - [ ] 13. Dev login placeholder
@@ -37,4 +37,4 @@ Current task: 10 — Catalog API and page
 None.
 
 ## Next steps
-- Task 10: catalog API + page.
+- Address reviewer findings (seed malformed fixture, slug de-dup, internal marking), then task 11.

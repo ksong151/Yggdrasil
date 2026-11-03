@@ -81,6 +81,7 @@ One row per route; `add-endpoint` appends here.
 
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
+| GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
 
 ## Workflow
 

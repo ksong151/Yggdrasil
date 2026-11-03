@@ -1,0 +1,21 @@
+// Shared mocks for route tests: a fake session and fake @catalog/db queries.
+import { vi } from "vitest";
+
+export const session = { user: null as { id: string; email: string; name: string } | null };
+export const signedIn = () => {
+  session.user = { id: "u1", email: "demo@example.com", name: "Demo User" };
+};
+export const signedOut = () => {
+  session.user = null;
+};
+
+export const db = {
+  isMember: vi.fn(async (userId: string, orgId: string) => userId === "u1" && orgId === "acme"),
+  orgExists: vi.fn(async (orgId: string) => orgId === "acme" || orgId === "globex"),
+  listServices: vi.fn(),
+  getService: vi.fn(),
+  getGraph: vi.fn(),
+};
+
+export const req = (path: string) => new Request(`http://localhost${path}`);
+export const params = <T extends object>(p: T) => ({ params: Promise.resolve(p) });

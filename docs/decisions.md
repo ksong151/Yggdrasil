@@ -37,9 +37,9 @@ Newest last. Each entry: context, decision, alternatives considered.
 
 - **Date**: 2026-11-03
 - **Context**: Several "latest" tags are new majors or pre-releases (TypeScript 7
-  native port, ESLint 10, Vitest 5, Prisma `latest` = 8.0 RC). Plugin support
+  native port, Vitest 5, Prisma `latest` = 8.0 RC). Plugin support
   for them is uneven and the alpha needs boring, known-good tools.
-- **Decision**: Pin exact versions: TypeScript 5.9.3, ESLint 9.39 +
+- **Decision**: Pin exact versions: TypeScript 5.9.3, ESLint 10.13 (9.x is end-of-life) +
   typescript-eslint 8.72, Vitest 3.2.7, Prisma 6.19.3, Next.js 16.4.5,
   React 19.3, Tailwind 4.3, zod 4.6, Auth.js as `next-auth@5.0.0-beta.32`
   (v5 is the Auth.js line and supports the App Router; v4 is the legacy API).

@@ -1,0 +1,106 @@
+// API request/response schemas, shared by route handlers, pages and tests.
+import { z } from "zod";
+
+export const SourceSchema = z.object({
+  repo: z.string(),
+  path: z.string(),
+  line: z.number().int().nullable(),
+});
+export type SourceDto = z.infer<typeof SourceSchema>;
+
+export const ServicesQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  owner: z.string().trim().max(200).optional(),
+  language: z.string().trim().max(50).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+export type ServicesQuery = z.infer<typeof ServicesQuerySchema>;
+
+export const ServiceListItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  repo: z.string(),
+  language: z.string().nullable(),
+  framework: z.string().nullable(),
+  owners: z.array(z.string()),
+});
+export type ServiceListItem = z.infer<typeof ServiceListItemSchema>;
+
+export const ServiceListSchema = z.object({
+  items: z.array(ServiceListItemSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+export type ServiceList = z.infer<typeof ServiceListSchema>;
+
+export const FacetsSchema = z.object({
+  owners: z.array(z.string()),
+  languages: z.array(z.string()),
+});
+export type Facets = z.infer<typeof FacetsSchema>;
+
+const ServiceRefSchema = z.object({ id: z.string(), name: z.string() });
+
+export const ServiceDetailSchema = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  repo: z.string(),
+  root: z.string(),
+  language: z.string().nullable(),
+  framework: z.string().nullable(),
+  owners: z.array(
+    z.object({
+      handle: z.string(),
+      type: z.string(),
+      confidence: z.enum(["high", "low"]),
+      source: SourceSchema,
+    }),
+  ),
+  dependencies: z.array(
+    z.object({
+      name: z.string(),
+      version: z.string().nullable(),
+      ecosystem: z.string(),
+      scope: z.string(),
+      internal: z.boolean(),
+      service: ServiceRefSchema.nullable(),
+      source: SourceSchema,
+    }),
+  ),
+  dependents: z.array(ServiceRefSchema.extend({ dependency: z.string(), source: SourceSchema })),
+  docs: z.array(
+    z.object({ title: z.string(), path: z.string(), excerpt: z.string(), source: SourceSchema }),
+  ),
+  /** Every file a fact on this page came from. */
+  sources: z.array(SourceSchema),
+});
+export type ServiceDetail = z.infer<typeof ServiceDetailSchema>;
+
+export const GraphQuerySchema = z.object({
+  focus: z.string().trim().min(1).max(200).optional(),
+  depth: z.coerce.number().int().min(1).max(5).default(1),
+});
+export type GraphQuery = z.infer<typeof GraphQuerySchema>;
+
+export const GraphNodeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  language: z.string().nullable(),
+  owners: z.array(z.string()),
+});
+export const GraphEdgeSchema = z.object({
+  id: z.string(),
+  source: z.string(),
+  target: z.string(),
+});
+export const GraphSchema = z.object({
+  nodes: z.array(GraphNodeSchema),
+  edges: z.array(GraphEdgeSchema),
+});
+export type GraphNode = z.infer<typeof GraphNodeSchema>;
+export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
+export type Graph = z.infer<typeof GraphSchema>;

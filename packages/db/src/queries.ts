@@ -1,0 +1,196 @@
+// Read-side queries used by API routes and pages. Return API DTOs.
+import type { Prisma } from "@prisma/client";
+import type {
+  Facets,
+  Graph,
+  ServiceDetail,
+  ServiceList,
+  ServicesQuery,
+  SourceDto,
+} from "@catalog/shared";
+import { prisma } from "./client";
+
+export const PAGE_SIZE = 20;
+
+export async function isMember(userId: string, orgId: string): Promise<boolean> {
+  const m = await prisma.membership.findUnique({ where: { userId_orgId: { userId, orgId } } });
+  return m !== null;
+}
+
+export async function orgExists(orgId: string): Promise<boolean> {
+  return (await prisma.org.count({ where: { id: orgId } })) > 0;
+}
+
+export async function firstOrgFor(userId: string): Promise<string | null> {
+  const m = await prisma.membership.findFirst({ where: { userId }, orderBy: { orgId: "asc" } });
+  return m?.orgId ?? null;
+}
+
+/** Case-insensitive search (ILIKE) over name, description and owner handles. */
+export function servicesWhere(orgId: string, query: ServicesQuery): Prisma.ServiceWhereInput {
+  const and: Prisma.ServiceWhereInput[] = [];
+  if (query.q) {
+    and.push({
+      OR: [
+        { name: { contains: query.q, mode: "insensitive" } },
+        { description: { contains: query.q, mode: "insensitive" } },
+        { owners: { some: { handle: { contains: query.q, mode: "insensitive" } } } },
+      ],
+    });
+  }
+  if (query.owner) and.push({ owners: { some: { handle: query.owner } } });
+  if (query.language) and.push({ language: query.language });
+  return { orgId, AND: and };
+}
+
+export async function listServices(orgId: string, query: ServicesQuery): Promise<ServiceList> {
+  const where = servicesWhere(orgId, query);
+  const [total, rows] = await Promise.all([
+    prisma.service.count({ where }),
+    prisma.service.findMany({
+      where,
+      orderBy: { name: "asc" },
+      skip: (query.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { repo: { select: { name: true } }, owners: { orderBy: { handle: "asc" } } },
+    }),
+  ]);
+  return {
+    total,
+    page: query.page,
+    pageSize: PAGE_SIZE,
+    items: rows.map((s) => ({
+      id: s.id,
+      name: s.name,
+      description: s.description,
+      repo: s.repo.name,
+      language: s.language,
+      framework: s.framework,
+      owners: s.owners.map((o) => o.handle),
+    })),
+  };
+}
+
+export async function listFacets(orgId: string): Promise<Facets> {
+  const [owners, languages] = await Promise.all([
+    prisma.owner.findMany({
+      where: { service: { orgId } },
+      distinct: ["handle"],
+      select: { handle: true },
+      orderBy: { handle: "asc" },
+    }),
+    prisma.service.findMany({
+      where: { orgId, language: { not: null } },
+      distinct: ["language"],
+      select: { language: true },
+      orderBy: { language: "asc" },
+    }),
+  ]);
+  return {
+    owners: owners.map((o) => o.handle),
+    languages: languages.flatMap((l) => (l.language ? [l.language] : [])),
+  };
+}
+
+export async function getService(id: string): Promise<ServiceDetail | null> {
+  const s = await prisma.service.findUnique({
+    where: { id },
+    include: {
+      repo: true,
+      owners: { orderBy: [{ confidence: "asc" }, { handle: "asc" }] },
+      docs: { orderBy: { id: "asc" } },
+      dependencies: {
+        include: { target: { select: { id: true, name: true } } },
+        orderBy: [{ internal: "desc" }, { scope: "desc" }, { name: "asc" }],
+      },
+      dependents: {
+        where: { internal: true },
+        include: {
+          service: { select: { id: true, name: true, repo: { select: { name: true } } } },
+        },
+        orderBy: { service: { name: "asc" } },
+      },
+    },
+  });
+  if (!s) return null;
+  const repo = s.repo.name;
+  const src = (path: string, line: number | null = null): SourceDto => ({ repo, path, line });
+
+  const dependents = new Map<string, ServiceDetail["dependents"][number]>();
+  for (const d of s.dependents) {
+    if (!dependents.has(d.service.id)) {
+      dependents.set(d.service.id, {
+        id: d.service.id,
+        name: d.service.name,
+        dependency: d.name,
+        source: { repo: d.service.repo.name, path: d.sourcePath, line: null },
+      });
+    }
+  }
+  const detail: Omit<ServiceDetail, "sources"> = {
+    id: s.id,
+    orgId: s.orgId,
+    name: s.name,
+    description: s.description,
+    repo,
+    root: s.root,
+    language: s.language,
+    framework: s.framework,
+    owners: s.owners.map((o) => ({
+      handle: o.handle,
+      type: o.type,
+      confidence: o.confidence === "high" ? "high" : "low",
+      source: src(o.sourcePath, o.sourceLine),
+    })),
+    dependencies: s.dependencies.map((d) => ({
+      name: d.name,
+      version: d.version,
+      ecosystem: d.ecosystem,
+      scope: d.scope,
+      internal: d.internal,
+      service: d.target,
+      source: src(d.sourcePath),
+    })),
+    dependents: [...dependents.values()],
+    docs: s.docs.map((d) => ({
+      title: d.title,
+      path: d.path,
+      excerpt: d.excerpt,
+      source: src(d.sourcePath),
+    })),
+  };
+  const paths = new Set([
+    ...detail.owners.map((o) => o.source.path),
+    ...detail.dependencies.map((d) => d.source.path),
+    ...detail.docs.map((d) => d.source.path),
+  ]);
+  return { ...detail, sources: [...paths].sort().map((p) => src(p)) };
+}
+
+export async function getGraph(orgId: string): Promise<Graph> {
+  const services = await prisma.service.findMany({
+    where: { orgId },
+    orderBy: { name: "asc" },
+    include: {
+      owners: { where: { confidence: "high" }, orderBy: { handle: "asc" } },
+      dependencies: { where: { internal: true, targetServiceId: { not: null } } },
+    },
+  });
+  const edges = new Map<string, Graph["edges"][number]>();
+  for (const s of services) {
+    for (const d of s.dependencies) {
+      if (!d.targetServiceId) continue;
+      const id = `${s.id}->${d.targetServiceId}`;
+      edges.set(id, { id, source: s.id, target: d.targetServiceId });
+    }
+  }
+  return {
+    nodes: services.map((s) => ({
+      id: s.id,
+      name: s.name,
+      language: s.language,
+      owners: s.owners.map((o) => o.handle),
+    })),
+    edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)),
+  };
+}

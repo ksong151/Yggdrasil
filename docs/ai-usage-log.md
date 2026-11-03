@@ -93,3 +93,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: Verified idempotency against real Postgres: row counts identical across three seeds (15 services, 20 owners, 59 dependencies of which 11 internal, 25 docs).
+
+### 2026-11-03 — Alpha task 10: catalog API and page
+- Tool: Claude Code cloud session
+- What it did: zod DTOs in `@catalog/shared`, `@catalog/db` queries (ILIKE search over name/description/owners, owner + language filters, 20/page, facets), `GET /api/orgs/:orgId/services` with 401/400/404/403, the catalog page (server-rendered first page, debounced live search, `/` focuses search, URL kept in sync), and RTL + route tests.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: 3 RTL tests failed at first because the `/` hint was inside the search `<label>`, so its accessible name no longer matched. Moved the name onto the input. Also upgraded ESLint 9 → 10 after pnpm flagged 9.x as end-of-life. Minimal Auth.js wiring landed now (routes need sessions to return 401); task 13 adds the sign-in page and guard.
