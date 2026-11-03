@@ -1,0 +1,37 @@
+{
+  "name": "catalog",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "dev": "NEXT_TELEMETRY_DISABLED=1 pnpm --filter @catalog/web dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 pnpm --filter @catalog/web build",
+    "start": "NEXT_TELEMETRY_DISABLED=1 pnpm --filter @catalog/web start",
+    "check": "pnpm check:agents && pnpm lint && pnpm typecheck && pnpm test",
+    "check:agents": "cmp -s CLAUDE.md AGENTS.md || (echo 'CLAUDE.md and AGENTS.md differ' && exit 1)",
+    "lint": "eslint . && prettier --check \"**/*.{ts,tsx,mjs,json,css,yml,yaml}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,mjs,json,css,yml,yaml}\"",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "vitest run",
+    "db:migrate": "pnpm --filter @catalog/db migrate",
+    "seed": "pnpm --filter @catalog/db seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.19.21",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.4.0",
+    "jsdom": "27.4.0",
+    "prettier": "3.9.10",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "3.2.7"
+  }
+}

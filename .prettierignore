@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+fixtures/
+docs/alpha/*.png
+packages/db/prisma/migrations/
+.claude/
+.next/
+next-env.d.ts

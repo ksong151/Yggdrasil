@@ -20,3 +20,41 @@ Newest last. Each entry: context, decision, alternatives considered.
     signal about whether the catalog itself is useful.
   - No auth at all in alpha: would skip the 401/403 paths that every route
     must get right later.
+
+## 2. `pnpm run setup` instead of `pnpm setup`
+
+- **Date**: 2026-11-03
+- **Context**: The alpha plan names the setup command `pnpm setup`, but
+  `pnpm setup` is a pnpm built-in (it configures `PNPM_HOME` in your shell
+  rc file) and always takes precedence over a package script of that name.
+- **Decision**: The script is called `setup` and is run as `pnpm run setup`.
+  Docs and `CLAUDE.md` say `pnpm run setup` everywhere.
+- **Alternatives**: rename to `pnpm bootstrap` (less discoverable, still
+  differs from the plan); keep `pnpm setup` in docs (silently runs the wrong
+  thing and edits the user's shell rc).
+
+## 3. Pinned toolchain versions (stable over newest)
+
+- **Date**: 2026-11-03
+- **Context**: Several "latest" tags are new majors or pre-releases (TypeScript 7
+  native port, ESLint 10, Vitest 5, Prisma `latest` = 8.0 RC). Plugin support
+  for them is uneven and the alpha needs boring, known-good tools.
+- **Decision**: Pin exact versions: TypeScript 5.9.3, ESLint 9.39 +
+  typescript-eslint 8.72, Vitest 3.2.7, Prisma 6.19.3, Next.js 16.4.5,
+  React 19.3, Tailwind 4.3, zod 4.6, Auth.js as `next-auth@5.0.0-beta.32`
+  (v5 is the Auth.js line and supports the App Router; v4 is the legacy API).
+- **Alternatives**: track `latest` (risk of breakage mid-alpha); next-auth v4
+  (stable tag, but older API and no `auth()` helper).
+
+## 4. One `.env` at the repo root; Prettier on code only
+
+- **Date**: 2026-11-03
+- **Context**: Next.js, Prisma, and scripts each look for `.env` in different
+  places in a monorepo.
+- **Decision**: A single root `.env` (gitignored, created by `pnpm run setup`
+  from `.env.example` with a random `AUTH_SECRET`). `next.config.ts` loads it
+  with `process.loadEnvFile`; db scripts use `node --env-file-if-exists`. Real
+  environment variables win, so CI needs no file. Prettier checks code and
+  config files only, so docs keep their hand-written formatting.
+- **Alternatives**: per-package `.env` files (duplicated values); `dotenv-cli`
+  (extra dependency for something Node 22 does natively).
