@@ -100,3 +100,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: 3 RTL tests failed at first because the `/` hint was inside the search `<label>`, so its accessible name no longer matched. Moved the name onto the input. Also upgraded ESLint 9 → 10 after pnpm flagged 9.x as end-of-life. Minimal Auth.js wiring landed now (routes need sessions to return 401); task 13 adds the sign-in page and guard.
+
+### 2026-11-03 — Reviewer subagent on tasks 5–9, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: The review found 1 must fix, 8 should fix, and 14 nits. Fixed: the must fix (no malformed file was ever seeded; added a truncated `package.json` to `data-pipelines` and a pattern-less CODEOWNERS line to `legacy-reports`), slug collisions, per-dependency internal marking, negated/`?`/`**` workspace globs, warnings for unparseable workspace packages and repo-level warnings kept on services, the side-effect-free `demo.ts`, docs excerpts (intro right after the heading, badge rows, snake_case), wider purity lint, runtime-first framework choice, go `// indirect`, extras scoping, code-point sorting, and exact self-test assertions.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Several real bugs the analyzer tests missed (slug collisions, a second dependency name on the same target stored as external). My batch Python edit scripts broke twice because Prettier had rewrapped lines, and once a stray `export -n` dumped the shell environment into the session transcript (nothing written to the repo). Skipped as low value for the alpha: escaped `\#` in CODEOWNERS, duplicate-publisher warnings, and the redundant `orgId` index.

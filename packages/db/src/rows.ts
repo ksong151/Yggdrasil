@@ -1,5 +1,5 @@
 // Maps an OrgAnalysis to database rows. Pure, so it can be tested without Postgres.
-import type { OrgAnalysis } from "@catalog/analyzers";
+import { packagePublishers, type OrgAnalysis } from "@catalog/analyzers";
 import type { RepoMetadata } from "@catalog/analyzers/load";
 import type { Prisma } from "@prisma/client";
 
@@ -37,8 +37,9 @@ export function toRows(org: OrgInput, repos: RepoMetadata[], analysis: OrgAnalys
     dependencies: [],
     docs: [],
   };
-  const internal = new Map(
-    analysis.edges.map((e) => [`${e.from}|${e.dependency.ecosystem}|${e.dependency.name}`, e.to]),
+  // Every dependency row is checked against every published package (not just one per edge).
+  const publisherOf = packagePublishers(
+    analysis.services.map((s) => ({ id: s.slug, facts: s.facts })),
   );
 
   for (const s of analysis.services) {
@@ -80,7 +81,8 @@ export function toRows(org: OrgInput, repos: RepoMetadata[], analysis: OrgAnalys
           sourceLine: source.line ?? null,
         });
       } else if (f.kind === "dependency") {
-        const target = internal.get(`${s.slug}|${f.ecosystem}|${f.name}`);
+        const published = publisherOf(f.ecosystem, f.name);
+        const target = published === s.slug ? undefined : published;
         rows.dependencies.push({
           serviceId: id,
           name: f.name,

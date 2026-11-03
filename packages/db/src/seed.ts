@@ -5,10 +5,8 @@ import { fileURLToPath } from "node:url";
 import { analyzeOrg } from "@catalog/analyzers";
 import { loadOrg } from "@catalog/analyzers/load";
 import { prisma } from "./client";
+import { DEMO_ORG as ORG, DEMO_USER } from "./demo";
 import { toRows } from "./rows";
-
-export const DEMO_USER = { email: "demo@example.com", name: "Demo User" };
-const ORG = { id: "acme", name: "Acme Outfitters" };
 
 async function main(): Promise<void> {
   const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../fixtures");

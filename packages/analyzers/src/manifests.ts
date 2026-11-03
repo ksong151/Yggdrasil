@@ -103,6 +103,8 @@ function pep508(req: string): ManifestDependency | null {
   return { name: m[1], version: str(m[2]), scope: "runtime" };
 }
 
+const DEV_GROUPS = new Set(["dev", "test", "tests", "lint", "docs", "typing"]);
+
 function parsePyproject(path: string, content: string): ParseResult {
   let data: Json;
   try {
@@ -121,11 +123,13 @@ function parsePyproject(path: string, content: string): ParseResult {
     }
   }
   if (isObj(project["optional-dependencies"])) {
-    for (const group of Object.values(project["optional-dependencies"])) {
-      if (!Array.isArray(group)) continue;
-      for (const r of group) {
+    for (const [group, reqs] of Object.entries(project["optional-dependencies"])) {
+      if (!Array.isArray(reqs)) continue;
+      // Only tooling groups are dev-only; other extras (e.g. "postgres") ship at runtime.
+      const scope: DependencyScope = DEV_GROUPS.has(group) ? "dev" : "runtime";
+      for (const r of reqs) {
         const d = typeof r === "string" ? pep508(r) : null;
-        if (d) deps.push({ ...d, scope: "dev" });
+        if (d) deps.push({ ...d, scope });
       }
     }
   }
@@ -156,7 +160,11 @@ function parsePyproject(path: string, content: string): ParseResult {
 }
 
 function parseGoMod(path: string, content: string): ParseResult {
-  const lines = content.split("\n").map((l) => l.replace(/\/\/.*$/, "").trim());
+  // Indirect requires are transitive dependencies; the service doesn't use them directly.
+  const lines = content
+    .split("\n")
+    .filter((l) => !/\/\/\s*indirect\b/.test(l))
+    .map((l) => l.replace(/\/\/.*$/, "").trim());
   const moduleLine = lines.find((l) => l.startsWith("module "));
   const name = moduleLine ? str(moduleLine.slice("module ".length)) : null;
   if (!name) return { ok: false, error: "missing `module` directive" };

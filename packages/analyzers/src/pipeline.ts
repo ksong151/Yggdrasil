@@ -1,44 +1,64 @@
 // Org-level pipeline: discovery -> every analyzer per service -> internal edges.
 // Pure: the seed script loads files and writes the result to Postgres.
-import type { AnalyzerWarning, Fact } from "@catalog/shared";
+import { slugify, type AnalyzerWarning, type Fact } from "@catalog/shared";
 import { discoverServices, type DiscoveredService, type RepoSnapshot } from "./discovery";
+import { byCodePoint } from "./paths";
 import { analyzers } from "./registry";
 import { resolveInternalDependencies, type InternalEdge } from "./resolve";
 
 export interface AnalyzedService extends DiscoveredService {
   facts: Fact[];
+  /** Analyzer warnings plus repo-level warnings (e.g. a broken pnpm-workspace.yaml). */
   warnings: AnalyzerWarning[];
 }
 
 export interface OrgAnalysis {
   services: AnalyzedService[];
   edges: InternalEdge[];
-  /** Repo-level warnings (e.g. a broken pnpm-workspace.yaml). */
+  /** Repo-level warnings (also attached to each of that repo's services). */
   warnings: AnalyzerWarning[];
+}
+
+/** Make slugs unique across the org: slug, then repo-slug, then repo-root, then a counter. */
+export function uniqueSlugs(services: readonly DiscoveredService[]): DiscoveredService[] {
+  const taken = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const s of services) counts.set(s.slug, (counts.get(s.slug) ?? 0) + 1);
+  return services.map((s) => {
+    const collides = (counts.get(s.slug) ?? 0) > 1;
+    // A colliding slug is never used as-is, so neither service "wins" the plain name.
+    const candidates = [
+      s.slug,
+      slugify(`${s.repo}-${s.slug}`),
+      slugify(`${s.repo}-${s.root}`),
+    ].filter((c, i) => !(collides && c === s.slug) || (i === 0 && !collides));
+    let slug = candidates.find((c) => c && !taken.has(c));
+    for (let n = 2; !slug; n++) {
+      const base = slugify(`${s.repo}-${s.slug}`);
+      if (!taken.has(`${base}-${n}`)) slug = `${base}-${n}`;
+    }
+    taken.add(slug);
+    return { ...s, slug };
+  });
 }
 
 export function analyzeOrg(repos: readonly RepoSnapshot[]): OrgAnalysis {
   const warnings: AnalyzerWarning[] = [];
+  const repoWarnings = new Map<string, AnalyzerWarning[]>();
   const discovered: DiscoveredService[] = [];
-  for (const repo of [...repos].sort((a, b) => a.metadata.name.localeCompare(b.metadata.name))) {
+  for (const repo of [...repos].sort((a, b) => byCodePoint(a.metadata.name, b.metadata.name))) {
     const result = discoverServices(repo);
     discovered.push(...result.services);
     warnings.push(...result.warnings);
+    repoWarnings.set(repo.metadata.name, result.warnings);
   }
 
-  // Slugs must be unique across the org; prefix the repo name on collision.
-  const counts = new Map<string, number>();
-  for (const s of discovered) counts.set(s.slug, (counts.get(s.slug) ?? 0) + 1);
-  const unique = discovered.map((s) =>
-    (counts.get(s.slug) ?? 0) > 1 && s.root ? { ...s, slug: `${s.repo}-${s.slug}` } : s,
-  );
-
   const filesByRepo = new Map(repos.map((r) => [r.metadata.name, r.files]));
-  const services: AnalyzedService[] = unique.map((s) => {
+  const services: AnalyzedService[] = uniqueSlugs(discovered).map((s) => {
     const input = { repo: s.repo, root: s.root, files: filesByRepo.get(s.repo) ?? {} };
     const facts: Fact[] = [];
-    const serviceWarnings: AnalyzerWarning[] = [];
-    for (const name of Object.keys(analyzers).sort()) {
+    const serviceWarnings: AnalyzerWarning[] = [...(repoWarnings.get(s.repo) ?? [])];
+    for (const name of Object.keys(analyzers).sort(byCodePoint)) {
       const result = analyzers[name]?.(input);
       facts.push(...(result?.facts ?? []));
       serviceWarnings.push(...(result?.warnings ?? []));

@@ -56,4 +56,12 @@ describe("toRows", () => {
   it("is deterministic, so re-seeding writes the same data", () => {
     expect(build()).toEqual(rows);
   });
+
+  it("stores analyzer warnings as warning facts", () => {
+    const warnings = rows.facts.filter((f) => f.kind === "warning");
+    expect(warnings.map((w) => [w.serviceId, w.sourcePath])).toEqual([
+      ["acme.data-pipelines", "package.json"],
+      ["acme.legacy-reports", "CODEOWNERS"],
+    ]);
+  });
 });

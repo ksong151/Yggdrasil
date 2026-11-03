@@ -45,30 +45,52 @@ describe("contract checks catch violations", () => {
     excerpt: "",
     source: { repo: "r", path },
   });
-  const bad: Record<string, Analyzer> = {
-    random: () => ({ facts: [fact("README.md", String(Math.random()))], warnings: [] }),
-    "swallowed random": () => {
-      try {
-        Math.random();
-      } catch {
-        // an analyzer catching the trap still violates the contract
-      }
-      return { facts: [], warnings: [] };
-    },
-    clock: () => ({ facts: [fact("README.md", new Date().toISOString())], warnings: [] }),
-    throws: () => {
-      throw new Error("boom");
-    },
-    "missing source path": () => ({ facts: [fact("nope.md")], warnings: [] }),
-    "unstable order": (i) => ({ facts: Object.keys(i.files).map((p) => fact(p)), warnings: [] }),
+  const differs = "output differs between runs (clock, randomness, or unstable order)";
+  const bad: Record<string, [Analyzer, string]> = {
+    random: [
+      () => ({ facts: [fact("README.md", String(Math.random()))], warnings: [] }),
+      "used Math.random",
+    ],
+    "swallowed random": [
+      () => {
+        try {
+          Math.random();
+        } catch {
+          // an analyzer catching the trap still violates the contract
+        }
+        return { facts: [], warnings: [] };
+      },
+      "used Math.random",
+    ],
+    "Date.now": [
+      () => ({ facts: [fact("README.md", String(Date.now()))], warnings: [] }),
+      "used Date.now",
+    ],
+    clock: [
+      () => ({ facts: [fact("README.md", new Date().toISOString())], warnings: [] }),
+      differs,
+    ],
+    throws: [
+      () => {
+        throw new Error("boom");
+      },
+      "threw: boom",
+    ],
+    "missing source path": [
+      () => ({ facts: [fact("nope.md")], warnings: [] }),
+      "doc fact citing r:nope.md: path not in files",
+    ],
+    "unstable order": [
+      (i) => ({ facts: Object.keys(i.files).map((p) => fact(p)), warnings: [] }),
+      differs,
+    ],
   };
   const twoFiles: RepoFiles = { ...input, files: { "a.md": "", "b.md": "" } };
 
-  for (const [label, analyzer] of Object.entries(bad)) {
+  for (const [label, [analyzer, violation]] of Object.entries(bad)) {
     it(`flags: ${label}`, () => {
-      expect(
-        contractViolations(analyzer, label === "unstable order" ? twoFiles : input),
-      ).not.toEqual([]);
+      const subject = label === "unstable order" ? twoFiles : input;
+      expect(contractViolations(analyzer, subject)).toContain(violation);
     });
   }
 

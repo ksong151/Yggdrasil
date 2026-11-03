@@ -3,6 +3,8 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 
+const clock = "Analyzers must not read the clock.";
+
 export default tseslint.config(
   { ignores: ["**/node_modules/**", "**/.next/**", "fixtures/**", "**/next-env.d.ts"] },
   js.configs.recommended,
@@ -26,34 +28,27 @@ export default tseslint.config(
         "error",
         {
           paths: [
-            "fs",
-            "node:fs",
-            "fs/promises",
-            "node:fs/promises",
-            "child_process",
-            "node:child_process",
-            "http",
-            "https",
-            "node:http",
-            "node:https",
-            "@prisma/client",
-            "@catalog/db",
-          ],
+            ...["fs", "fs/promises", "child_process", "http", "https", "net", "dns", "tls", "os"],
+            ...["crypto", "worker_threads"],
+          ]
+            .flatMap((m) => [m, `node:${m}`])
+            .concat(["@prisma/client", "@catalog/db"]),
         },
       ],
-      "no-restricted-globals": ["error", "fetch", "XMLHttpRequest"],
+      "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "performance", "crypto"],
       "no-restricted-properties": [
         "error",
         { object: "Math", property: "random" },
         { object: "Date", property: "now" },
         { object: "process", property: "env" },
+        { object: "process", property: "hrtime" },
+        { object: "globalThis", property: "fetch" },
+        { object: "globalThis", property: "crypto" },
       ],
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "NewExpression[callee.name='Date']",
-          message: "Analyzers must not read the clock.",
-        },
+        { selector: "NewExpression[callee.name='Date']", message: clock },
+        { selector: "CallExpression[callee.name='Date']", message: clock },
       ],
     },
   },

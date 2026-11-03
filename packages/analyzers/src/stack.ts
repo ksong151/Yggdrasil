@@ -1,18 +1,18 @@
 // Stack analyzer: language, framework, published package name, and dependencies.
 import type { AnalyzerResult, AnalyzerWarning, Ecosystem, Fact, RepoFiles } from "@catalog/shared";
 import { manifestsAt, type Manifest } from "./manifests";
-import { filesUnder, joinRoot } from "./paths";
+import { byCodePoint, filesUnder, joinRoot } from "./paths";
 
-const EXTENSIONS: Record<string, string> = {
-  ts: "TypeScript",
-  tsx: "TypeScript",
-  js: "JavaScript",
-  jsx: "JavaScript",
-  mjs: "JavaScript",
-  cjs: "JavaScript",
-  py: "Python",
-  go: "Go",
-};
+const EXTENSIONS = new Map([
+  ["ts", "TypeScript"],
+  ["tsx", "TypeScript"],
+  ["js", "JavaScript"],
+  ["jsx", "JavaScript"],
+  ["mjs", "JavaScript"],
+  ["cjs", "JavaScript"],
+  ["py", "Python"],
+  ["go", "Go"],
+]);
 
 /** Dependency name (or prefix, ending in "/") -> framework. First match wins. */
 const FRAMEWORKS: Record<Ecosystem, [string, string][]> = {
@@ -46,7 +46,7 @@ function matches(dep: string, key: string): boolean {
 function tally(input: RepoFiles): Map<string, string[]> {
   const byLang = new Map<string, string[]>();
   for (const path of filesUnder(input.files, input.root)) {
-    const lang = EXTENSIONS[path.split(".").pop() ?? ""];
+    const lang = EXTENSIONS.get(path.split(".").pop() ?? "");
     if (lang) byLang.set(lang, [...(byLang.get(lang) ?? []), path]);
   }
   return byLang;
@@ -69,7 +69,7 @@ function language(
   }
   // No manifest: the most common source language wins (ties: alphabetical).
   const best = [...counts.entries()].sort(
-    (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+    (a, b) => b[1].length - a[1].length || byCodePoint(a[0], b[0]),
   )[0];
   return best?.[1][0] ? { value: best[0], path: best[1][0] } : null;
 }
@@ -90,10 +90,12 @@ export function stackAnalyzer(input: RepoFiles): AnalyzerResult {
   if (lang) facts.push({ kind: "language", value: lang.value, source: { repo, path: lang.path } });
 
   if (primary) {
-    const names = primary.dependencies.map((d) => d.name);
-    const framework = FRAMEWORKS[primary.ecosystem].find(([key]) =>
-      names.some((n) => matches(n, key)),
-    );
+    // Runtime dependencies decide; dev-only ones (a library's test setup) are a fallback.
+    const pick = (scope: string) => {
+      const names = primary.dependencies.filter((d) => d.scope === scope).map((d) => d.name);
+      return FRAMEWORKS[primary.ecosystem].find(([key]) => names.some((n) => matches(n, key)));
+    };
+    const framework = pick("runtime") ?? pick("dev");
     if (framework) {
       facts.push({ kind: "framework", value: framework[1], source: { repo, path: primary.path } });
     }
@@ -103,7 +105,7 @@ export function stackAnalyzer(input: RepoFiles): AnalyzerResult {
     const source = { repo, path: m.path };
     if (m.name) facts.push({ kind: "package", name: m.name, ecosystem: m.ecosystem, source });
     const deps = [...m.dependencies].sort(
-      (a, b) => a.scope.localeCompare(b.scope) || a.name.localeCompare(b.name),
+      (a, b) => byCodePoint(a.scope, b.scope) || byCodePoint(a.name, b.name),
     );
     for (const d of deps) {
       facts.push({ kind: "dependency", ...d, ecosystem: m.ecosystem, source });

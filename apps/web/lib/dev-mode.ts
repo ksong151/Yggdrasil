@@ -1,5 +1,7 @@
+import { DEMO_USER } from "@catalog/db/demo";
+
 /** Demo account created by `pnpm seed`; the dev login signs in as this user. */
-export const DEMO_EMAIL = "demo@example.com";
+export const DEMO_EMAIL = DEMO_USER.email;
 
 /**
  * Whether the dev-only credentials login is on. Refuses to run with

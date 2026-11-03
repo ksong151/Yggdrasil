@@ -1,18 +1,21 @@
 // Docs analyzer: every Markdown file in the service, with a title and short excerpt.
 import type { AnalyzerResult, Fact, RepoFiles } from "@catalog/shared";
-import { filesUnder, joinRoot } from "./paths";
+import { byCodePoint, filesUnder, joinRoot } from "./paths";
 
 const MAX_EXCERPT = 200;
 
 /** Strip inline Markdown: links, images, emphasis, code spans. */
 function plain(text: string): string {
-  return text
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/(\*\*|__|\*|_)(\S(?:.*?\S)?)\1/g, "$2")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    text
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/`([^`]*)`/g, "$1")
+      // Emphasis only at word boundaries, so snake_case names survive.
+      .replace(/(^|[\s(])(\*\*|__|\*|_)(\S(?:.*?\S)?)\2(?=$|[\s).,;:!?])/g, "$1$3")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 function truncate(text: string): string {
@@ -38,9 +41,20 @@ export function parseMarkdown(
     else if (line.trim() && /^(=+|-+)\s*$/.test(lines[i + 1] ?? "")) title = plain(line);
   }
 
-  const paragraphs = body.split(/\n\s*\n/).map((p) => p.trim());
+  // Drop heading lines (ATX and setext) from each paragraph, so "# Title\nIntro" keeps its intro.
+  const isUnderline = (l: string | undefined) => /^(=+|-+)\s*$/.test(l ?? "");
+  const paragraphs = body.split(/\n\s*\n/).map((p) =>
+    p
+      .split("\n")
+      .filter((l, i, all) => !/^#{1,6}\s/.test(l) && !isUnderline(l) && !isUnderline(all[i + 1]))
+      .join("\n")
+      .trim(),
+  );
+  // Badge rows and link-only lines aren't prose.
+  const linksOnly = (p: string) =>
+    p.replace(/\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?|\[[^\]]*\]\([^)]*\)/g, "").trim() === "";
   const firstProse = paragraphs.find(
-    (p) => p && !/^(#|<|\||>|[-*+] |\d+\. |={3,}|-{3,})/.test(p) && !/\n(=+|-+)\s*$/.test(p),
+    (p) => p && !/^(<|\||>|[-*+] |\d+\. )/.test(p) && !linksOnly(p),
   );
   return { title: title || fallbackTitle, excerpt: firstProse ? truncate(plain(firstProse)) : "" };
 }
@@ -57,7 +71,7 @@ export function docsAnalyzer(input: RepoFiles): AnalyzerResult {
   const docs = filesUnder(files, root)
     .filter((p) => /\.mdx?$/i.test(p))
     .filter((p) => !p.startsWith(joinRoot(root, ".github/")))
-    .sort((a, b) => rank(root, a).localeCompare(rank(root, b)));
+    .sort((a, b) => byCodePoint(rank(root, a), rank(root, b)));
 
   const facts: Fact[] = docs.map((path) => {
     const filename = path.split("/").pop() ?? path;

@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 10b — address reviewer findings on tasks 5–9
+Current task: 11 — Service detail API and page
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -37,4 +37,4 @@ Current task: 10b — address reviewer findings on tasks 5–9
 None.
 
 ## Next steps
-- Address reviewer findings (seed malformed fixture, slug de-dup, internal marking), then task 11.
+- Task 11: service detail API + page.

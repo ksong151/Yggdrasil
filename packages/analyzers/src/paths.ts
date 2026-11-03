@@ -29,14 +29,12 @@ export function isSkippedPath(path: string): boolean {
   return path.split("/").some((segment) => SKIPPED_SEGMENTS.has(segment));
 }
 
-/** Files under `root`, excluding skipped folders and any `excludeRoots` (nested services). */
-export function filesUnder(
-  files: Readonly<Record<string, string>>,
-  root: string,
-  excludeRoots: readonly string[] = [],
-): string[] {
+/** Locale-independent string order, so output never depends on the machine. */
+export const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Files under `root`, excluding skipped folders, sorted. */
+export function filesUnder(files: Readonly<Record<string, string>>, root: string): string[] {
   return Object.keys(files)
     .filter((p) => isUnder(root, p) && !isSkippedPath(p.slice(root ? root.length + 1 : 0)))
-    .filter((p) => !excludeRoots.some((ex) => ex !== root && isUnder(ex, p)))
-    .sort();
+    .sort(byCodePoint);
 }

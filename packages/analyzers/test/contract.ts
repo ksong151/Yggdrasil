@@ -1,10 +1,11 @@
 // Checks one analyzer run against the contract in ../CONTRACT.md.
 import { vi } from "vitest";
 import type { Analyzer, AnalyzerResult, RepoFiles } from "@catalog/shared";
+import { CODEOWNERS_PATHS } from "../src/owners";
 import { isUnder } from "../src/paths";
 
 /** Repo-level files any service's facts may cite, outside its root. */
-export const REPO_LEVEL_FILES = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
+export const REPO_LEVEL_FILES = CODEOWNERS_PATHS;
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object") {

@@ -2,8 +2,8 @@
 // workspace packages have their own manifests (then each package is a service).
 import YAML from "yaml";
 import { slugify, type AnalyzerWarning } from "@catalog/shared";
-import { MANIFEST_FILES, primaryManifest } from "./manifests";
-import { isSkippedPath } from "./paths";
+import { MANIFEST_FILES, manifestsAt, primaryManifest } from "./manifests";
+import { byCodePoint, isSkippedPath } from "./paths";
 
 export interface RepoSnapshot {
   metadata: { name: string; description: string; defaultBranch: string };
@@ -40,29 +40,33 @@ function workspaceGlobs(repo: RepoSnapshot): { globs: string[]; warnings: Analyz
       });
     }
   }
-  return { globs: globs.filter((g) => !g.startsWith("!")), warnings };
+  return { globs, warnings };
 }
 
-function globToRegExp(glob: string): RegExp {
-  const body = glob
-    .replace(/^\.\//, "")
-    .replace(/\/+$/, "")
-    .split("/")
-    .map((seg) =>
-      seg === "**" ? ".+" : seg.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]+"),
-    )
-    .join("/");
+/** Workspace glob -> RegExp over folder paths: `*`, `?`, and `**` (zero or more folders). */
+export function globToRegExp(glob: string): RegExp {
+  const segments = glob.replace(/^\.\//, "").replace(/\/+$/, "").split("/");
+  const parts = segments.map((seg) =>
+    seg === "**"
+      ? null
+      : seg
+          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+          .replace(/\*/g, "[^/]*")
+          .replace(/\?/g, "[^/]"),
+  );
+  let body = "";
+  parts.forEach((part, i) => {
+    if (part === null) body += i === 0 ? "(?:[^/]+/)*" : "(?:/[^/]+)*";
+    else body += (i === 0 || (parts[i - 1] === null && i === 1) ? "" : "/") + part;
+  });
   return new RegExp(`^${body}$`);
 }
 
-/** Strip an npm scope: "@acme/checkout-api" -> "checkout-api"; Go module -> last segment. */
-function displayName(name: string): string {
-  return (
-    name
-      .replace(/^@[^/]+\//, "")
-      .split("/")
-      .pop() ?? name
-  );
+/** Strip an npm scope ("@acme/checkout-api" -> "checkout-api"); Go module -> last segment, skipping /vN. */
+export function displayName(name: string): string {
+  const segments = name.replace(/^@[^/]+\//, "").split("/");
+  const last = segments.pop() ?? name;
+  return /^v\d+$/.test(last) && segments.length > 0 ? (segments.pop() ?? last) : last;
 }
 
 export function discoverServices(repo: RepoSnapshot): {
@@ -73,18 +77,30 @@ export function discoverServices(repo: RepoSnapshot): {
   const { globs, warnings } = workspaceGlobs(repo);
 
   if (globs.length > 0) {
-    const patterns = globs.map(globToRegExp);
+    const include = globs.filter((g) => !g.startsWith("!")).map(globToRegExp);
+    const exclude = globs.filter((g) => g.startsWith("!")).map((g) => globToRegExp(g.slice(1)));
     const dirs = new Set<string>();
     for (const path of Object.keys(repo.files)) {
       const file = path.split("/").pop() ?? "";
       const dir = path.slice(0, -file.length - 1);
-      if (dir && (MANIFEST_FILES as readonly string[]).includes(file) && !isSkippedPath(dir)) {
-        if (patterns.some((re) => re.test(dir))) dirs.add(dir);
-      }
+      if (!dir || !(MANIFEST_FILES as readonly string[]).includes(file) || isSkippedPath(dir))
+        continue;
+      if (include.some((re) => re.test(dir)) && !exclude.some((re) => re.test(dir))) dirs.add(dir);
     }
-    const services = [...dirs].sort().flatMap((root): DiscoveredService[] => {
+    const services = [...dirs].sort(byCodePoint).flatMap((root): DiscoveredService[] => {
       const manifest = primaryManifest(repo.files, root);
-      if (!manifest) return []; // manifest present but unparseable: not a service
+      if (!manifest) {
+        // Manifest present but unparseable: not a service, but say so.
+        for (const m of manifestsAt(repo.files, root)) {
+          if (!m.result.ok) {
+            warnings.push({
+              source: { repo: repoName, path: m.path },
+              message: `workspace package skipped: ${m.file}: ${m.result.error}`,
+            });
+          }
+        }
+        return [];
+      }
       const name = displayName(manifest.name ?? root);
       return [
         {
