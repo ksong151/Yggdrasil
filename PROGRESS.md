@@ -12,7 +12,5 @@ Agents update this at the end of every session.
 
 ## Blocked / needs human
 
-- CI agentic review (needs Anthropic API key as a GitHub Actions secret).
 - Figma MCP (needs Figma connected in Karl's Claude account).
 - Read-only Postgres MCP (choose server after schema exists).
-- Branch protection on `main`.

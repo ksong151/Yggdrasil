@@ -37,4 +37,5 @@ Pull it in before starting the alpha; it may not be merged into `main` yet.
 - No application code, `package.json`, or lockfile (by design).
 - `service postgresql start` was run manually in this container and brought
   Postgres 16 online on port 5432; the hook itself fires on the next session start.
-- Needs human (see PR): CI agentic review secret, Figma MCP, Postgres MCP, branch protection.
+- Needs human (see PR): Figma MCP, read-only Postgres MCP.
+- Code review is the in-session `reviewer` subagent only; there is no CI review bot.

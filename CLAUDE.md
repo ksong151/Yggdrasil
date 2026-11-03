@@ -83,7 +83,8 @@ One row per route; `add-endpoint` appends here.
 2. Each acceptance criterion becomes at least one test (subagent: `test-writer`).
 3. Repeated tasks use skills: `add-analyzer`, `add-endpoint`.
 4. Before pushing, run the `reviewer` subagent on your diff and address
-   must-fix findings.
+   must-fix findings. This is the project's agentic code review; there is no
+   CI review bot and no API key in GitHub.
 5. Log notable AI moments in `docs/ai-usage-log.md` (skill: `log-ai-usage`).
 6. Record non-obvious choices in `docs/decisions.md`.
 
