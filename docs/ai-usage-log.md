@@ -44,3 +44,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The root `.gitignore` swallowed the fixture `dist/` folder, which exists to test that generated folders are skipped. Added a negation rule.
+
+### 2026-11-03 — Alpha task 4: analyzer contract
+- Tool: Claude Code cloud session
+- What it did: Defined `Analyzer`/`RepoFiles`/`Fact` types in `@catalog/shared`, wrote `packages/analyzers/CONTRACT.md`, a fixture loader, and a contract test that throws on `fetch`/`Math.random`, shifts the fake clock between two runs, and deep-freezes the input.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: Renamed the setup skill's "diagnostics" to "warnings" to match the alpha plan's `AnalyzerResult`, so skill, template, and contract agree.

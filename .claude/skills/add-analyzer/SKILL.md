@@ -5,19 +5,18 @@ description: Scaffold a new pure analyzer in packages/analyzers (source file, re
 
 # add-analyzer
 
-Follow `packages/analyzers/CONTRACT.md`. It is written during the alpha; until
-it exists, follow the contract in `CLAUDE.md` → Conventions: pure (no network,
-DB, clock, randomness), never throws, every fact cites `{ repo, path }`.
+Follow `packages/analyzers/CONTRACT.md`: pure (no network, DB, clock,
+randomness), never throws, every fact cites `{ repo, path }`, scoped to `root`.
 
 ## Steps
 
 1. Confirm there is a spec in `docs/specs/` for this analyzer (else run `write-spec`).
 2. Create `packages/analyzers/src/<name>.ts` from `template.ts` in this folder.
-   - Input: the repo name and an in-memory map of file paths to contents.
-   - Output: `{ facts, diagnostics }`. Malformed input → no facts + a diagnostic.
+   - Input: `RepoFiles` (`repo`, service `root`, whole-repo `files` map).
+   - Output: `{ facts, warnings }`. Malformed input → no facts + a warning.
    - Wrap parsing in `try/catch`; never let an exception escape.
-3. Register it in the analyzer index (`packages/analyzers/src/index.ts`) so
-   the seed script and worker pick it up.
+3. Register it in `packages/analyzers/src/registry.ts` so the seed script,
+   the contract test, and (later) the worker pick it up.
 4. Add fixtures under `fixtures/orgs/<org>/<repo>/` that exercise it:
    - a normal case,
    - a missing-file case (repo without the file),
@@ -32,5 +31,5 @@ DB, clock, randomness), never throws, every fact cites `{ repo, path }`.
 
 - [ ] No imports of `fs`, `fetch`, Prisma, `Date`, or `Math.random`
 - [ ] Every fact has `source: { repo, path }`
-- [ ] Malformed fixture produces a diagnostic, not a throw
-- [ ] Registered in the index
+- [ ] Malformed fixture produces a warning, not a throw
+- [ ] Registered in `registry.ts` (the contract test then covers it)

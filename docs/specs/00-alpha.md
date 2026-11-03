@@ -34,7 +34,7 @@ answer that from repo files alone, end to end, before we touch the GitHub API.
 2. Every displayed owner, dependency, and doc link must show the source file it came from.
 3. The dev login must be disabled unless `NODE_ENV` is `development` or `test`.
 4. API routes must validate input and output with zod.
-5. Malformed fixture files must not break the seed; they produce diagnostics.
+5. Malformed fixture files must not break the seed; they produce warnings.
 
 ## Acceptance criteria
 

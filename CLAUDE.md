@@ -30,7 +30,7 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | Path | Purpose |
 | --- | --- |
 | `apps/web` | Next.js app: pages and `app/api/**` routes |
-| `packages/analyzers` | Pure analyzers; contract in `packages/analyzers/CONTRACT.md` (written in alpha) |
+| `packages/analyzers` | Pure analyzers; contract in `packages/analyzers/CONTRACT.md` |
 | `packages/db` | Prisma schema, client, migrations |
 | `packages/shared` | Shared types and zod schemas |
 | `fixtures/orgs/` | Fake org repos used by tests and `pnpm seed` |
@@ -69,8 +69,8 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 
 - TypeScript `strict` everywhere. No `any` without a comment saying why.
 - Analyzers are pure: no network, DB, clock, or randomness; they never throw
-  (malformed input yields no facts plus a diagnostic); every fact cites its
-  source as `{ repo, path }`.
+  (malformed input yields no facts plus a warning); every fact cites its
+  source as `{ repo, path }`. See `packages/analyzers/CONTRACT.md`.
 - zod validates every API input and output.
 - Conventional commits (`feat(web): …`, `fix(analyzers): …`, `chore: …`).
 - Small commits, each with `pnpm check` green.

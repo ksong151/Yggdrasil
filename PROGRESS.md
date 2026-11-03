@@ -2,14 +2,14 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 4 — Analyzer contract
+Current task: 5 — Owners analyzer
 `pnpm check`: passing
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
 - [x] 2. Agent context files
 - [x] 3. Sample fixture org
-- [ ] 4. Analyzer contract
+- [x] 4. Analyzer contract
 - [ ] 5. Owners analyzer
 - [ ] 6. Stack and dependencies analyzer
 - [ ] 7. Docs analyzer
@@ -35,4 +35,4 @@ Current task: 4 — Analyzer contract
 None.
 
 ## Next steps
-- Task 4: analyzer contract + shared contract test.
+- Task 5: owners analyzer (CODEOWNERS + manifest fallback).

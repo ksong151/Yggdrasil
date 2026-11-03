@@ -1,1 +1,48 @@
-export {};
+// Filesystem loader for fixture repos. Not an analyzer: it does I/O so that
+// analyzers never have to. Used by the seed script and by tests.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
+export interface RepoMetadata {
+  name: string;
+  description: string;
+  defaultBranch: string;
+}
+
+export interface LoadedRepo {
+  metadata: RepoMetadata;
+  /** Repo-relative path -> UTF-8 contents. Excludes metadata.json. */
+  files: Record<string, string>;
+}
+
+const SKIP_DIRS = new Set([".git"]);
+
+function walk(dir: string, base: string, out: Record<string, string>): void {
+  for (const entry of readdirSync(dir).sort()) {
+    const full = path.join(dir, entry);
+    const rel = path.posix.join(base, entry);
+    if (statSync(full).isDirectory()) {
+      if (!SKIP_DIRS.has(entry)) walk(full, rel, out);
+    } else if (rel !== "metadata.json") {
+      out[rel] = readFileSync(full, "utf8");
+    }
+  }
+}
+
+export function loadRepo(repoDir: string): LoadedRepo {
+  const metadata = JSON.parse(
+    readFileSync(path.join(repoDir, "metadata.json"), "utf8"),
+  ) as RepoMetadata;
+  const files: Record<string, string> = {};
+  walk(repoDir, "", files);
+  return { metadata, files };
+}
+
+/** Load every repo directory (one with a metadata.json) under an org folder. */
+export function loadOrg(orgDir: string): LoadedRepo[] {
+  return readdirSync(orgDir)
+    .sort()
+    .map((name) => path.join(orgDir, name))
+    .filter((dir) => statSync(dir).isDirectory())
+    .map(loadRepo);
+}

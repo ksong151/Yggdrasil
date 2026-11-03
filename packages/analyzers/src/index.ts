@@ -1,1 +1,1 @@
-export {};
+export { analyzers } from "./registry";
