@@ -23,3 +23,17 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none during the session; Karl wrote the setup prompt and exact settings/hook contents up front.
 - Notable: `pnpm check` doesn't exist yet, so the pre-commit hook and the CLAUDE.md/AGENTS.md identity check are inert until the alpha adds a root `package.json` with a `check` script.
+
+### 2026-11-03 — Alpha task 1: scaffold monorepo
+- Tool: Claude Code cloud session
+- What it did: Created the pnpm workspace (apps/web, packages/shared|analyzers|db), strict TS, ESLint + Prettier, Vitest projects (node + jsdom), and `pnpm check`.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Probing showed `pnpm setup` is a pnpm built-in. Running it edited `/root/.bashrc`, and reverting that edit was blocked by the sandbox. Also fixed by hand: Prettier flagged hand-written docs, so it was scoped to code files, and Next 16's `next-env.d.ts` imports generated `.next/types`, so it's gitignored and typecheck runs `next typegen` first.
+
+### 2026-11-03 — Alpha task 2: agent context files
+- Tool: Claude Code cloud session
+- What it did: Updated the Commands and Layout sections of CLAUDE.md/AGENTS.md for the real scripts; replaced the setup-session PROGRESS.md with the alpha format.
+- Outcome: worked first try
+- Human intervention: none
+- Notable: The setup session's files were already on this branch, so no merge was needed.

@@ -34,6 +34,8 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | `packages/db` | Prisma schema, client, migrations |
 | `packages/shared` | Shared types and zod schemas |
 | `fixtures/orgs/` | Fake org repos used by tests and `pnpm seed` |
+| `scripts/` | Setup and screenshot scripts (not app code) |
+| `docs/alpha/` | Alpha screenshots and `RUN_LOCALLY.md` |
 | `docs/specs/` | One spec per feature (`NN-<slug>.md`) |
 | `docs/decisions.md` | Decision log |
 | `docs/ai-usage-log.md` | Log of notable AI-tool moments |
@@ -41,15 +43,18 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 
 ## Commands
 
-All added in alpha; none exist yet.
+Run from the repo root. Node 22, pnpm 10, Postgres 16.
 
 | Command | Does |
 | --- | --- |
-| `pnpm setup` | Install deps, create DB, run migrations |
-| `pnpm dev` | Run the web app locally |
-| `pnpm check` | Typecheck, lint, tests, and `cmp CLAUDE.md AGENTS.md` |
-| `pnpm seed` | Run analyzers over `fixtures/orgs/` and load Postgres |
-| `pnpm screenshots` | Capture key pages with Puppeteer |
+| `pnpm run setup` | Install deps, create `.env`, start Postgres, migrate, seed. Plain `pnpm setup` is a pnpm built-in, so use `run` |
+| `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`) |
+| `pnpm check` | `CLAUDE.md`/`AGENTS.md` identical, ESLint + Prettier, typecheck, Vitest. Runs before every commit |
+| `pnpm test` | Vitest only (`pnpm test -- <pattern>` to filter) |
+| `pnpm build` | Production build of the web app |
+| `pnpm db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
+| `pnpm seed` | Run discovery + analyzers over `fixtures/orgs/acme` and upsert Postgres (idempotent) |
+| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running) |
 
 ## Browser tooling
 

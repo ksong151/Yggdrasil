@@ -2,12 +2,12 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 2 — Agent context files
+Current task: 3 — Sample fixture org
 `pnpm check`: passing
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
-- [ ] 2. Agent context files
+- [x] 2. Agent context files
 - [ ] 3. Sample fixture org
 - [ ] 4. Analyzer contract
 - [ ] 5. Owners analyzer
@@ -34,4 +34,4 @@ Current task: 2 — Agent context files
 None.
 
 ## Next steps
-- Task 2: update CLAUDE.md/AGENTS.md commands now that scripts exist.
+- Task 3: fixture org under fixtures/orgs/acme.
