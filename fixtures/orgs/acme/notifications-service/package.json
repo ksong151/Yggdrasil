@@ -1,0 +1,15 @@
+{
+  "name": "notifications-service",
+  "version": "1.4.0",
+  "description": "Fan-out service for email, SMS and push.",
+  "private": true,
+  "dependencies": {
+    "@acme/node-common": "^2.0.0",
+    "fastify": "^5.0.0",
+    "bullmq": "^5.12.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

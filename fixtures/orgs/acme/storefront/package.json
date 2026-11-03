@@ -1,0 +1,10 @@
+{
+  "name": "storefront",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -r dev"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

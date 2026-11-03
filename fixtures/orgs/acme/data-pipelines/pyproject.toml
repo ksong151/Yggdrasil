@@ -1,0 +1,14 @@
+[tool.poetry]
+name = "data-pipelines"
+version = "0.3.0"
+description = "Nightly ELT and model-training jobs."
+authors = ["Sam Okafor <sam.okafor@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+acme_pycommon = "^0.6"
+pandas = "^2.2"
+sqlalchemy = "^2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"

@@ -1,0 +1,5 @@
+{
+  "name": "notifications-service",
+  "description": "Sends order and shipping emails, SMS and push notifications.",
+  "defaultBranch": "main"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "inventory-service",
+  "description": "Source of truth for stock levels across warehouses.",
+  "defaultBranch": "main"
+}

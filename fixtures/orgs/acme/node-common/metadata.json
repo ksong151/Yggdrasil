@@ -1,0 +1,5 @@
+{
+  "name": "node-common",
+  "description": "Logging, config and HTTP helpers shared by Node services.",
+  "defaultBranch": "main"
+}

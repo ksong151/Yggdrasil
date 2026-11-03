@@ -1,0 +1,5 @@
+{
+  "name": "api-client",
+  "description": "Typed TypeScript client for the Acme platform API.",
+  "defaultBranch": "main"
+}

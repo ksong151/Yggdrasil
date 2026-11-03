@@ -1,0 +1,5 @@
+[project]
+name = "acme-pycommon"
+version = "0.6.0"
+description = "Shared Python helpers: settings, logging, warehouse connections."
+dependencies = ["pydantic>=2.9", "structlog>=24.4"]

@@ -1,0 +1,6 @@
+{
+  "name": "@nested/shared",
+  "version": "1.4.0",
+  "description": "Shared lib.",
+  "private": true
+}

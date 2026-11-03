@@ -2,13 +2,13 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 3 — Sample fixture org
+Current task: 4 — Analyzer contract
 `pnpm check`: passing
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
 - [x] 2. Agent context files
-- [ ] 3. Sample fixture org
+- [x] 3. Sample fixture org
 - [ ] 4. Analyzer contract
 - [ ] 5. Owners analyzer
 - [ ] 6. Stack and dependencies analyzer
@@ -24,6 +24,7 @@ Current task: 3 — Sample fixture org
 
 ## What's real vs placeholder
 - Real: pnpm workspace, strict TS, ESLint + Prettier, Vitest, `pnpm check`.
+- Fixture data: `fixtures/orgs/acme` is a fictional org (Acme Outfitters); all names and emails are fake (`example.com`).
 - Placeholder: everything else (not built yet).
 
 ## Needs human
@@ -34,4 +35,4 @@ Current task: 3 — Sample fixture org
 None.
 
 ## Next steps
-- Task 3: fixture org under fixtures/orgs/acme.
+- Task 4: analyzer contract + shared contract test.

@@ -1,0 +1,5 @@
+{
+  "name": "admin-console",
+  "description": "Internal back-office for support and merchandising teams.",
+  "defaultBranch": "main"
+}

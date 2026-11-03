@@ -1,0 +1,12 @@
+{
+  "name": "legacy-reports",
+  "version": "1.4.0",
+  "description": "Month-end finance reports (Express + server-rendered templates).",
+  "private": true,
+  "author": "Dana Whitfield <dana.whitfield@example.com>",
+  "dependencies": {
+    "express": "^4.17.1",
+    "pg": "^8.11.0",
+    "moment": "^2.29.0"
+  }
+}

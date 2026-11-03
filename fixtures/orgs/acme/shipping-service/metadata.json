@@ -1,0 +1,5 @@
+{
+  "name": "shipping-service",
+  "description": "Rates, labels and tracking with our carrier partners.",
+  "defaultBranch": "main"
+}

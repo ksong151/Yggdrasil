@@ -1,0 +1,5 @@
+{
+  "name": "empty-repo",
+  "description": "A repo with nothing but metadata.",
+  "defaultBranch": "main"
+}

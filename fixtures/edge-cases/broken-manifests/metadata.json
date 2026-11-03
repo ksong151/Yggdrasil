@@ -1,0 +1,5 @@
+{
+  "name": "broken-manifests",
+  "description": "Every manifest here is malformed on purpose.",
+  "defaultBranch": "main"
+}

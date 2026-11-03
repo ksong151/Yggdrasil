@@ -1,0 +1,4 @@
+# Storefront ownership
+*                         @acme/storefront
+/packages/checkout-api/   @acme/payments @mrossi-example
+/packages/cart-widget/    @acme/storefront @lchen-example

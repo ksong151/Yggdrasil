@@ -1,0 +1,5 @@
+{
+  "name": "pycommon",
+  "description": "Shared Python utilities for data and ML services.",
+  "defaultBranch": "main"
+}

@@ -37,3 +37,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: The setup session's files were already on this branch, so no merge was needed.
+
+### 2026-11-03 — Alpha task 3: sample fixture org
+- Tool: Claude Code cloud session
+- What it did: Generated `fixtures/orgs/acme` (13 fake repos: TS/JS/Python/Go, a 3-package pnpm monorepo, shared libs `@acme/ui-kit`, `@acme/api-client`, `@acme/node-common`, `go-platform`, `acme-pycommon`, one repo without CODEOWNERS) plus `fixtures/edge-cases` for malformed input.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The root `.gitignore` swallowed the fixture `dist/` folder, which exists to test that generated folders are skipped. Added a negation rule.
