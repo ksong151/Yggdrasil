@@ -69,3 +69,20 @@ Newest last. Each entry: context, decision, alternatives considered.
   resuming session (or Karl) can find the transcript.
 - **Decision**: Keep it in `PROGRESS.md` only. Never in commits or PR text.
 - **Alternatives**: drop it (loses the resume pointer Karl asked for).
+
+## 6. Prisma 6 without allowlisting build scripts; seed replaces derived rows
+
+- **Date**: 2026-11-03
+- **Context**: pnpm blocks dependency install scripts by default, including
+  `@prisma/engines`' engine download. The seed must be idempotent.
+- **Decision**: No build scripts are allowlisted. `@catalog/db`'s own
+  `postinstall` runs `prisma generate` (workspace scripts aren't blocked), and
+  the Prisma CLI downloads the engines it needs on first use from
+  `binaries.prisma.sh`, which this network allows. The seed runs in one
+  transaction: upsert org, repos and services by deterministic ids
+  (`acme`, `acme/<repo>`, `acme.<slug>`), delete stale ones, and rebuild facts,
+  owners, dependencies and docs from scratch. Raw facts and warnings are kept
+  in `Fact.data`. Owners/dependencies/docs are denormalized tables for queries.
+- **Alternatives**: `onlyBuiltDependencies: [prisma, @prisma/engines]` (not
+  needed, so not added); per-row upserts for child rows (no natural keys,
+  more code, same result).

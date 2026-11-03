@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 9 — Database schema and seed
+Current task: 10 — Catalog API and page
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -14,7 +14,7 @@ Current task: 9 — Database schema and seed
 - [x] 6. Stack and dependencies analyzer
 - [x] 7. Docs analyzer
 - [x] 8. Service discovery
-- [ ] 9. Database schema and seed
+- [x] 9. Database schema and seed
 - [ ] 10. Catalog API and page
 - [ ] 11. Service detail API and page
 - [ ] 12. Dependency graph
@@ -26,7 +26,8 @@ Current task: 9 — Database schema and seed
 - Real: pnpm workspace, strict TS, ESLint + Prettier, Vitest, `pnpm check`.
 - Real: analyzers (owners, stack/dependencies, docs), service discovery, internal-dependency resolution; all pure and contract-tested.
 - Fixture data: `fixtures/orgs/acme` is a fictional org (Acme Outfitters); all names and emails are fake (`example.com`).
-- Not built yet: database, API, pages, login, CI, screenshots.
+- Real: Postgres schema + idempotent `pnpm seed` from fixtures (no live GitHub).
+- Not built yet: API, pages, login, CI, screenshots.
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -36,4 +37,4 @@ Current task: 9 — Database schema and seed
 None.
 
 ## Next steps
-- Task 9: Prisma schema + idempotent seed; then reviewer subagent.
+- Task 10: catalog API + page.

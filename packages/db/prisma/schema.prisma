@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Org {
+  id          String       @id // slug, e.g. "acme"
+  name        String
+  repos       Repo[]
+  services    Service[]
+  memberships Membership[]
+}
+
+model Repo {
+  id            String    @id // "<org>/<repo>"
+  orgId         String
+  org           Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name          String
+  description   String
+  defaultBranch String
+  services      Service[]
+
+  @@unique([orgId, name])
+}
+
+model Service {
+  id           String       @id // "<org>.<slug>"
+  orgId        String
+  org          Org          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  repoId       String
+  repo         Repo         @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  slug         String
+  name         String
+  description  String?
+  root         String // "" for the repo root, else the monorepo package folder
+  language     String?
+  framework    String?
+  facts        Fact[]
+  owners       Owner[]
+  docs         Doc[]
+  dependencies Dependency[] @relation("DependencyFrom")
+  dependents   Dependency[] @relation("DependencyTo")
+
+  @@unique([orgId, slug])
+  @@index([orgId])
+}
+
+/// Every raw analyzer fact and warning, exactly as produced.
+model Fact {
+  id         String  @id @default(cuid())
+  serviceId  String
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  kind       String // owner | language | framework | package | dependency | doc | warning
+  data       Json
+  sourcePath String
+  sourceLine Int?
+
+  @@index([serviceId])
+}
+
+model Owner {
+  id         String  @id @default(cuid())
+  serviceId  String
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  handle     String
+  type       String // team | user | email | name
+  confidence String // high | low
+  sourcePath String
+  sourceLine Int?
+
+  @@unique([serviceId, handle])
+  @@index([handle])
+}
+
+model Dependency {
+  id              String   @id @default(cuid())
+  serviceId       String
+  service         Service  @relation("DependencyFrom", fields: [serviceId], references: [id], onDelete: Cascade)
+  name            String
+  version         String?
+  ecosystem       String // npm | pypi | go
+  scope           String // runtime | dev
+  internal        Boolean  @default(false)
+  targetServiceId String?
+  target          Service? @relation("DependencyTo", fields: [targetServiceId], references: [id], onDelete: SetNull)
+  sourcePath      String
+
+  @@index([serviceId])
+  @@index([targetServiceId])
+}
+
+model Doc {
+  id         String  @id @default(cuid())
+  serviceId  String
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  title      String
+  path       String
+  excerpt    String
+  sourcePath String
+
+  @@index([serviceId])
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String?
+  memberships Membership[]
+}
+
+model Membership {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgId  String
+  org    Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  role   String @default("member")
+
+  @@id([userId, orgId])
+}

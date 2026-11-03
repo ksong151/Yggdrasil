@@ -86,3 +86,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: The org test pins all 11 expected internal edges across npm, PyPI (with `acme_pycommon` → `acme-pycommon` normalization) and Go.
+
+### 2026-11-03 — Alpha task 9: database schema and seed
+- Tool: Claude Code cloud session
+- What it did: Prisma schema (Org, Repo, Service, Fact, Owner, Dependency, Doc, User, Membership), init migration, a pure `toRows` mapper with tests, and `pnpm seed` (one transaction, deterministic ids, demo user + membership).
+- Outcome: worked first try
+- Human intervention: none
+- Notable: Verified idempotency against real Postgres: row counts identical across three seeds (15 services, 20 owners, 59 dependencies of which 11 internal, 25 docs).
