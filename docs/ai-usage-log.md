@@ -114,3 +114,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: Running the real query showed search for "api" also matches `recommendations` through its description ("…recommendations API"), as intended.
+
+### 2026-11-03 — Alpha task 12: dependency graph
+- Tool: Claude Code cloud session
+- What it did: `GET /api/orgs/:orgId/graph` (internal edges only, `focus` + `depth` 1–5, 404 for unknown focus), a pure dagre layout helper with tests, and a React Flow page (language-colored nodes, focus panel, depth control, "show whole org", URL kept in sync).
+- Outcome: worked first try
+- Human intervention: none
+- Notable: React Flow isn't tested in jsdom (it needs measured DOM sizes). Layout and focus logic are pure and unit-tested instead, and the real rendering gets checked in the Puppeteer screenshots (task 15).

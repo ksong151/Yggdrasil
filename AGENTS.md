@@ -83,6 +83,7 @@ One row per route; `add-endpoint` appends here.
 | --- | --- | --- | --- |
 | GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
 | GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
+| GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
 
 ## Workflow
 

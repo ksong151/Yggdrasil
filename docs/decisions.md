@@ -86,3 +86,15 @@ Newest last. Each entry: context, decision, alternatives considered.
 - **Alternatives**: `onlyBuiltDependencies: [prisma, @prisma/engines]` (not
   needed, so not added); per-row upserts for child rows (no natural keys,
   more code, same result).
+
+## 7. Graph interaction: click focuses, second click opens
+
+- **Date**: 2026-11-03
+- **Context**: The plan says "click a node to focus it and open its service
+  page". Navigating on the first click would make focusing impossible to see.
+- **Decision**: The first click focuses the node (refetches `?focus=&depth=`,
+  highlights it, shows a panel with owners and an "Open service page" link).
+  Clicking the focused node again opens its service page. Layout is dagre,
+  left to right (dependents on the left), and recomputed for each focus.
+- **Alternatives**: open on click and focus on hover (no way to explore
+  without leaving the page); double-click to open (less discoverable).

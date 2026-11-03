@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 12 — Dependency graph
+Current task: 13 — Dev login placeholder
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -17,7 +17,7 @@ Current task: 12 — Dependency graph
 - [x] 9. Database schema and seed
 - [x] 10. Catalog API and page
 - [x] 11. Service detail API and page
-- [ ] 12. Dependency graph
+- [x] 12. Dependency graph
 - [ ] 13. Dev login placeholder
 - [ ] 14. CI workflow
 - [ ] 15. Screenshots with Puppeteer, plus a local run guide
@@ -37,4 +37,4 @@ Current task: 12 — Dependency graph
 None.
 
 ## Next steps
-- Task 12: graph API + React Flow page; then reviewer subagent.
+- Task 13: sign-in page, production guard, 401 tests.
