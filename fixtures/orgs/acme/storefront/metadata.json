@@ -1,0 +1,5 @@
+{
+  "name": "storefront",
+  "description": "Customer-facing shop: web app, checkout API, and embeddable cart widget.",
+  "defaultBranch": "main"
+}

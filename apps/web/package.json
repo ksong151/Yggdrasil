@@ -1,0 +1,30 @@
+{
+  "name": "@catalog/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen >/dev/null && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@catalog/shared": "workspace:*",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "@catalog/db": "workspace:*",
+    "@prisma/client": "6.19.3",
+    "next-auth": "5.0.0-beta.32",
+    "@xyflow/react": "12.12.1",
+    "@dagrejs/dagre": "3.1.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.4"
+  }
+}

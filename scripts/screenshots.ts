@@ -1,0 +1,130 @@
+// pnpm screenshots: capture the alpha's key pages into docs/alpha/.
+// Needs `pnpm dev` running with AUTH_DEV_MODE=1 (see docs/alpha/RUN_LOCALLY.md).
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer, { type Page } from "puppeteer";
+
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../docs/alpha");
+const VIEWPORT = { width: 1440, height: 900 };
+
+interface Shot {
+  file: string;
+  path: string;
+  /** Text that proves real fixture data rendered. */
+  expectText: string[];
+  /** CSS selector that must match at least `minCount` elements. */
+  expectSelector?: { selector: string; minCount: number };
+  signedIn: boolean;
+}
+
+/** The shot list, used by this script and listed in RUN_LOCALLY.md. */
+export const SHOTS: Shot[] = [
+  {
+    file: "01-sign-in.png",
+    path: "/signin",
+    expectText: ["Dev login — GitHub OAuth coming soon", "Sign in as Demo User"],
+    signedIn: false,
+  },
+  {
+    file: "02-catalog-search.png",
+    path: "/orgs/acme?q=api",
+    expectText: ["3 services", "api-client", "checkout-api", "recommendations"],
+    signedIn: true,
+  },
+  {
+    file: "03-service-page.png",
+    path: "/services/acme.admin-console",
+    expectText: [
+      "Who to contact",
+      "@acme/internal-tools",
+      "ui-kit",
+      "api-client",
+      "Admin console runbook",
+    ],
+    signedIn: true,
+  },
+  {
+    file: "04-graph-focus.png",
+    path: "/orgs/acme/graph?focus=acme.ui-kit&depth=2",
+    expectText: ["ui-kit", "storefront-web", "Open service page"],
+    expectSelector: { selector: ".react-flow__node", minCount: 5 },
+    signedIn: true,
+  },
+  {
+    file: "05-graph-org.png",
+    path: "/orgs/acme/graph",
+    expectText: ["15 services · 11 internal dependencies"],
+    expectSelector: { selector: ".react-flow__edge", minCount: 11 },
+    signedIn: true,
+  },
+];
+
+const ERROR_TEXT = [
+  "Unhandled Runtime Error",
+  "Application error",
+  "Internal Server Error",
+  "No services match",
+  "Couldn't load",
+  "Search failed",
+];
+
+async function bodyText(page: Page): Promise<string> {
+  return page.evaluate(() => document.body.innerText);
+}
+
+async function capture(page: Page, shot: Shot): Promise<void> {
+  const res = await page.goto(`${BASE_URL}${shot.path}`, { waitUntil: "networkidle0" });
+  if (!res || res.status() >= 400) throw new Error(`${shot.path}: HTTP ${res?.status()}`);
+  await page.waitForFunction(
+    (texts: string[]) => texts.every((t) => document.body.innerText.includes(t)),
+    { timeout: 15_000 },
+    shot.expectText,
+  );
+  if (shot.expectSelector) {
+    const { selector, minCount } = shot.expectSelector;
+    await page.waitForFunction(
+      (sel: string, n: number) => document.querySelectorAll(sel).length >= n,
+      { timeout: 15_000 },
+      selector,
+      minCount,
+    );
+    await new Promise((r) => setTimeout(r, 500)); // let fitView settle
+  }
+  const text = await bodyText(page);
+  const error = ERROR_TEXT.find((t) => text.includes(t));
+  if (error) throw new Error(`${shot.path}: page shows "${error}"`);
+  if (await page.$("nextjs-portal [data-nextjs-dialog]"))
+    throw new Error(`${shot.path}: error overlay`);
+  await page.screenshot({ path: path.join(OUT_DIR, shot.file) as `${string}.png` });
+  console.info(`  ✓ ${shot.file}  (${shot.path})`);
+}
+
+async function signIn(page: Page): Promise<void> {
+  await page.goto(`${BASE_URL}/signin`, { waitUntil: "networkidle0" });
+  await page.click("button[type=submit]");
+  // The sign-in action redirects to "/", which then redirects to the user's org.
+  await page
+    .waitForFunction(() => location.pathname.startsWith("/orgs/"), { timeout: 15_000 })
+    .catch(() => undefined);
+  if (!page.url().includes("/orgs/")) throw new Error(`dev login failed; landed on ${page.url()}`);
+}
+
+async function main(): Promise<void> {
+  const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport(VIEWPORT);
+    console.info(`Capturing ${SHOTS.length} screenshots from ${BASE_URL} into docs/alpha/`);
+    for (const shot of SHOTS.filter((s) => !s.signedIn)) await capture(page, shot);
+    await signIn(page);
+    for (const shot of SHOTS.filter((s) => s.signedIn)) await capture(page, shot);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((err: unknown) => {
+  console.error(`Screenshots failed: ${(err as Error).message}`);
+  process.exitCode = 1;
+});

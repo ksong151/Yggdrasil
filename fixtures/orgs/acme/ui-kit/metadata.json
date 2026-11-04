@@ -1,0 +1,5 @@
+{
+  "name": "ui-kit",
+  "description": "Shared React component library and design tokens.",
+  "defaultBranch": "main"
+}

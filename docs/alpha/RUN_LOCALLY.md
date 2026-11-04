@@ -1,0 +1,125 @@
+# Run the Catalog alpha locally
+
+The alpha runs entirely on fixture data (`fixtures/orgs/acme`, a fictional
+company) with a dev-only login. No GitHub account, API keys, or network
+services are needed beyond package downloads.
+
+## Prerequisites
+
+- **Node 22.12+**: `nvm install 22 && nvm use 22` (or `brew install node@22`)
+- **pnpm 10**: `corepack enable` (uses the version pinned in `package.json`)
+- **Postgres 16**, either way:
+  - **Docker Desktop** (easiest). `pnpm run setup` starts the `db` service from
+    `docker-compose.yml` for you if nothing is listening on port 5432.
+  - **Homebrew**: `brew install postgresql@16 && brew services start postgresql@16`.
+    Setup creates the `catalog` role and database with `psql`.
+  - **Linux with apt Postgres**: run setup as root (it uses `su postgres`), or create
+    the role yourself: `sudo -u postgres createuser -d -P catalog` (password `catalog`)
+    and `sudo -u postgres createdb -O catalog catalog`. Or use Docker.
+
+## From a fresh clone
+
+```bash
+git clone https://github.com/ksong151/Yggdrasil.git catalog
+```
+
+```bash
+cd catalog && git checkout claude/zen-dirac-3ricgm
+```
+
+(The checkout is only needed until the alpha PR is merged into `main`.)
+
+```bash
+corepack enable
+```
+
+```bash
+pnpm run setup
+```
+
+`pnpm run setup` installs dependencies, writes `.env` from `.env.example` (with
+a fresh random `AUTH_SECRET`), starts Postgres if needed, applies migrations,
+and seeds the fixture org. Use `pnpm run setup`, not `pnpm setup`: the latter
+is a pnpm built-in that edits your shell profile instead.
+
+If you'd rather start Postgres yourself first:
+
+```bash
+docker compose up -d --wait db
+```
+
+Then start the app:
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:3000. You'll land on the sign-in page. Click **Sign in
+as Demo User** (`demo@example.com`, a member of the `acme` org). This is the
+dev-only login (`AUTH_DEV_MODE=1` in `.env`). It is refused in production.
+
+## What to look at (the screenshot list)
+
+| # | Page | URL |
+| --- | --- | --- |
+| 1 | Sign-in | http://localhost:3000/signin |
+| 2 | Catalog with a search | http://localhost:3000/orgs/acme?q=api |
+| 3 | Service page (owners, deps, docs) | http://localhost:3000/services/acme.admin-console |
+| 4 | Graph, focused on a node | http://localhost:3000/orgs/acme/graph?focus=acme.ui-kit&depth=2 |
+| 5 | Graph, whole org | http://localhost:3000/orgs/acme/graph |
+
+Try: press `/` on the catalog to jump to search, filter by owner
+`@acme/fulfillment`, open `data-pipelines` (owner inferred from
+`pyproject.toml`, flagged low confidence), and click nodes in the graph (first
+click focuses, second click opens the service page).
+
+## Retake the screenshots
+
+With `pnpm dev` running in another terminal:
+
+```bash
+pnpm exec puppeteer browsers install chrome
+```
+
+```bash
+pnpm screenshots
+```
+
+PNGs are written to `docs/alpha/` (1440×900). The script signs in through the
+dev login, waits for real fixture data on each page, and exits non-zero if a
+page shows an error or empty state.
+
+## Other commands
+
+```bash
+pnpm check
+```
+
+```bash
+pnpm seed
+```
+
+`pnpm check` runs lint, typecheck, tests, and the CLAUDE.md/AGENTS.md identity
+check. `pnpm seed` is idempotent, so run it again after editing fixtures.
+
+## Reset
+
+```bash
+docker compose down -v
+```
+
+That deletes the Docker database volume. With Homebrew Postgres, run
+`dropdb catalog` instead. Then run `pnpm run setup` again.
+
+## Troubleshooting
+
+- **Port 5432 in use by another Postgres**: either use it (setup creates the
+  `catalog` role there if `psql` works), or stop it before using Docker.
+- **`MissingSecret` from Auth.js**: `.env` is missing `AUTH_SECRET`. Delete
+  `.env` and re-run `pnpm run setup`.
+- **Sign-in page says sign-in isn't configured**: `AUTH_DEV_MODE=1` isn't set in
+  `.env`. Use `pnpm dev`: the dev login only works with `NODE_ENV` development/test.
+- **`pnpm start` fails with "AUTH_DEV_MODE=1 is not allowed when NODE_ENV=production"**:
+  that's intended; production refuses to boot with the dev login enabled.
+- **Stuck after resetting the database**: your old session points at a user that
+  no longer exists, so you're treated as signed out. Sign in again.

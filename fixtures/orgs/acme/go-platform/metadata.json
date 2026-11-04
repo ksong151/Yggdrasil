@@ -1,0 +1,5 @@
+{
+  "name": "go-platform",
+  "description": "Shared Go module: telemetry, config and HTTP server bootstrap.",
+  "defaultBranch": "main"
+}

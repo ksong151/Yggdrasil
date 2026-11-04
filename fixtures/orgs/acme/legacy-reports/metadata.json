@@ -1,0 +1,5 @@
+{
+  "name": "legacy-reports",
+  "description": "Old finance reporting app, still used for month-end.",
+  "defaultBranch": "master"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "data-pipelines",
+  "description": "Nightly batch jobs: warehouse loads and model training.",
+  "defaultBranch": "main"
+}

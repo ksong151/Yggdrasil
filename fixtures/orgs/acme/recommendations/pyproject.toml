@@ -1,0 +1,13 @@
+[project]
+name = "recommendations"
+version = "2.1.0"
+description = "Serves product recommendations from nightly-trained models."
+dependencies = [
+  "acme-pycommon>=0.6",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.31",
+  "numpy>=2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]

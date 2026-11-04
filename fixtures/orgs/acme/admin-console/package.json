@@ -1,0 +1,16 @@
+{
+  "name": "admin-console",
+  "version": "1.4.0",
+  "description": "Back-office app for refunds, product edits and customer lookups.",
+  "private": true,
+  "dependencies": {
+    "@acme/ui-kit": "^4.0.0",
+    "@acme/api-client": "^3.2.0",
+    "next": "^15.0.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

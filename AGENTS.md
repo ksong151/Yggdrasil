@@ -30,10 +30,12 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | Path | Purpose |
 | --- | --- |
 | `apps/web` | Next.js app: pages and `app/api/**` routes |
-| `packages/analyzers` | Pure analyzers; contract in `packages/analyzers/CONTRACT.md` (written in alpha) |
+| `packages/analyzers` | Pure analyzers; contract in `packages/analyzers/CONTRACT.md` |
 | `packages/db` | Prisma schema, client, migrations |
 | `packages/shared` | Shared types and zod schemas |
 | `fixtures/orgs/` | Fake org repos used by tests and `pnpm seed` |
+| `scripts/` | Setup and screenshot scripts (not app code) |
+| `docs/alpha/` | Alpha screenshots and `RUN_LOCALLY.md` |
 | `docs/specs/` | One spec per feature (`NN-<slug>.md`) |
 | `docs/decisions.md` | Decision log |
 | `docs/ai-usage-log.md` | Log of notable AI-tool moments |
@@ -41,15 +43,18 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 
 ## Commands
 
-All added in alpha; none exist yet.
+Run from the repo root. Node 22, pnpm 10, Postgres 16.
 
 | Command | Does |
 | --- | --- |
-| `pnpm setup` | Install deps, create DB, run migrations |
-| `pnpm dev` | Run the web app locally |
-| `pnpm check` | Typecheck, lint, tests, and `cmp CLAUDE.md AGENTS.md` |
-| `pnpm seed` | Run analyzers over `fixtures/orgs/` and load Postgres |
-| `pnpm screenshots` | Capture key pages with Puppeteer |
+| `pnpm run setup` | Install deps, create `.env`, start Postgres, migrate, seed. Plain `pnpm setup` is a pnpm built-in, so use `run` |
+| `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`) |
+| `pnpm check` | `CLAUDE.md`/`AGENTS.md` identical, ESLint + Prettier, typecheck, Vitest. Runs before every commit |
+| `pnpm test` | Vitest only (`pnpm test -- <pattern>` to filter) |
+| `pnpm build` | Production build of the web app |
+| `pnpm db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
+| `pnpm seed` | Run discovery + analyzers over `fixtures/orgs/acme` and upsert Postgres (idempotent) |
+| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running; first run `pnpm exec puppeteer browsers install chrome`) |
 
 ## Browser tooling
 
@@ -64,8 +69,8 @@ All added in alpha; none exist yet.
 
 - TypeScript `strict` everywhere. No `any` without a comment saying why.
 - Analyzers are pure: no network, DB, clock, or randomness; they never throw
-  (malformed input yields no facts plus a diagnostic); every fact cites its
-  source as `{ repo, path }`.
+  (malformed input yields no facts plus a warning); every fact cites its
+  source as `{ repo, path }`. See `packages/analyzers/CONTRACT.md`.
 - zod validates every API input and output.
 - Conventional commits (`feat(web): …`, `fix(analyzers): …`, `chore: …`).
 - Small commits, each with `pnpm check` green.
@@ -76,6 +81,9 @@ One row per route; `add-endpoint` appends here.
 
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
+| GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
+| GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
+| GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
 
 ## Workflow
 

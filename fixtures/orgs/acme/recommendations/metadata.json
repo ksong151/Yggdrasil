@@ -1,0 +1,5 @@
+{
+  "name": "recommendations",
+  "description": "Product recommendations API ('customers also bought').",
+  "defaultBranch": "main"
+}

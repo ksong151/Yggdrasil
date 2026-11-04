@@ -1,0 +1,5 @@
+{
+  "name": "nested-monorepo",
+  "description": "npm workspaces with a Go tool and docs in generated folders.",
+  "defaultBranch": "main"
+}

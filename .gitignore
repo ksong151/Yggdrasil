@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+apps/web/next-env.d.ts
+# Fixture repos deliberately contain build-output folders the docs analyzer must skip
+!fixtures/**/dist/

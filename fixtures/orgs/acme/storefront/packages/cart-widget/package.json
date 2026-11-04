@@ -1,0 +1,14 @@
+{
+  "name": "@acme/cart-widget",
+  "version": "1.4.0",
+  "description": "Embeddable mini-cart for partner sites.",
+  "private": true,
+  "dependencies": {
+    "@acme/ui-kit": "workspace:^",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

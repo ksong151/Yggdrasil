@@ -20,3 +20,128 @@ Newest last. Each entry: context, decision, alternatives considered.
     signal about whether the catalog itself is useful.
   - No auth at all in alpha: would skip the 401/403 paths that every route
     must get right later.
+
+## 2. `pnpm run setup` instead of `pnpm setup`
+
+- **Date**: 2026-11-03
+- **Context**: The alpha plan names the setup command `pnpm setup`, but
+  `pnpm setup` is a pnpm built-in (it configures `PNPM_HOME` in your shell
+  rc file) and always takes precedence over a package script of that name.
+- **Decision**: The script is called `setup` and is run as `pnpm run setup`.
+  Docs and `CLAUDE.md` say `pnpm run setup` everywhere.
+- **Alternatives**: rename to `pnpm bootstrap` (less discoverable, still
+  differs from the plan); keep `pnpm setup` in docs (silently runs the wrong
+  thing and edits the user's shell rc).
+
+## 3. Pinned toolchain versions (stable over newest)
+
+- **Date**: 2026-11-03
+- **Context**: Several "latest" tags are new majors or pre-releases (TypeScript 7
+  native port, Vitest 5, Prisma `latest` = 8.0 RC). Plugin support
+  for them is uneven and the alpha needs boring, known-good tools.
+- **Decision**: Pin exact versions: TypeScript 5.9.3, ESLint 10.13 (9.x is end-of-life) +
+  typescript-eslint 8.72, Vitest 3.2.7, Prisma 6.19.3, Next.js 16.4.5,
+  React 19.3, Tailwind 4.3, zod 4.6, Auth.js as `next-auth@5.0.0-beta.32`
+  (v5 is the Auth.js line and supports the App Router; v4 is the legacy API).
+- **Alternatives**: track `latest` (risk of breakage mid-alpha); next-auth v4
+  (stable tag, but older API and no `auth()` helper).
+
+## 4. One `.env` at the repo root; Prettier on code only
+
+- **Date**: 2026-11-03
+- **Context**: Next.js, Prisma, and scripts each look for `.env` in different
+  places in a monorepo.
+- **Decision**: A single root `.env` (gitignored, created by `pnpm run setup`
+  from `.env.example` with a random `AUTH_SECRET`). `next.config.ts` loads it
+  with `process.loadEnvFile`; db scripts use `node --env-file-if-exists`. Real
+  environment variables win, so CI needs no file. Prettier checks code and
+  config files only, so docs keep their hand-written formatting.
+- **Alternatives**: per-package `.env` files (duplicated values); `dotenv-cli`
+  (extra dependency for something Node 22 does natively).
+
+## 5. Session link stays in PROGRESS.md
+
+- **Date**: 2026-11-03
+- **Context**: The reviewer subagent flagged the `Session: https://claude.ai/code/...`
+  line in `PROGRESS.md` against the "no session links" rule. That rule
+  (`CLAUDE.md` → Rules for agents) covers commit messages and PR descriptions;
+  the alpha plan's `PROGRESS.md` format explicitly asks for the session link so a
+  resuming session (or Karl) can find the transcript.
+- **Decision**: Keep it in `PROGRESS.md` only. Never in commits or PR text.
+- **Alternatives**: drop it (loses the resume pointer Karl asked for).
+
+## 6. Prisma 6 without allowlisting build scripts; seed replaces derived rows
+
+- **Date**: 2026-11-03
+- **Context**: pnpm blocks dependency install scripts by default, including
+  `@prisma/engines`' engine download. The seed must be idempotent.
+- **Decision**: No build scripts are allowlisted. `@catalog/db`'s own
+  `postinstall` runs `prisma generate` (workspace scripts aren't blocked), and
+  the Prisma CLI downloads the engines it needs on first use from
+  `binaries.prisma.sh`, which this network allows. The seed runs in one
+  transaction: upsert org, repos and services by deterministic ids
+  (`acme`, `acme/<repo>`, `acme.<slug>`), delete stale ones, and rebuild facts,
+  owners, dependencies and docs from scratch. Raw facts and warnings are kept
+  in `Fact.data`. Owners/dependencies/docs are denormalized tables for queries.
+- **Alternatives**: `onlyBuiltDependencies: [prisma, @prisma/engines]` (not
+  needed, so not added); per-row upserts for child rows (no natural keys,
+  more code, same result).
+
+## 7. Graph interaction: click focuses, second click opens
+
+- **Date**: 2026-11-03
+- **Context**: The plan says "click a node to focus it and open its service
+  page". Navigating on the first click would make focusing impossible to see.
+- **Decision**: The first click focuses the node (refetches `?focus=&depth=`,
+  highlights it, shows a panel with owners and an "Open service page" link).
+  Clicking the focused node again opens its service page. Layout is dagre,
+  left to right (dependents on the left), and recomputed for each focus.
+- **Alternatives**: open on click and focus on hover (no way to explore
+  without leaving the page); double-click to open (less discoverable).
+
+## 8. Dev login and Next.js's generated agent rules
+
+- **Date**: 2026-11-03
+- **Context**: The alpha needs a login without OAuth secrets. Separately, `next dev`
+  (16.x) writes an `apps/web/AGENTS.md` telling agents to read Next's bundled docs.
+- **Decision**: Auth.js credentials provider `dev`, registered only when
+  `AUTH_DEV_MODE=1`. It takes no input and can only sign in as the seeded
+  `demo@example.com`. `lib/dev-mode.ts` throws if `AUTH_DEV_MODE=1` with
+  `NODE_ENV=production`, and `instrumentation.ts` calls it at server start, so
+  `next start` refuses to boot that way. `pnpm build` sets `AUTH_DEV_MODE=0`
+  (real env beats `.env`), so production builds never include the dev provider.
+  JWT sessions, no DB adapter. Next's generated agent file is disabled with
+  `agentRules: false`: agent context lives in the root `CLAUDE.md`/`AGENTS.md`,
+  and text written by a dependency isn't treated as instructions.
+- **Alternatives**: a hard-coded fake session in middleware (would skip the
+  real 401 paths); committing Next's AGENTS.md (two sources of agent rules).
+
+## 9. Search scope and API check order
+
+- **Date**: 2026-11-04
+- **Context**: The reviewer pointed out that search matching descriptions and
+  owners diverged from the spec's "substring of a service name", and that the
+  route check order was only written down in a skill.
+- **Decision**: `q` matches name, description, and owner handles (ILIKE), because
+  "who owns payments?" and "the recommendations API" are real searches; spec 00
+  is updated. Every API route checks, in order: session (401), input (400), the
+  org or record exists (404), membership (403). Signed-out callers learn
+  nothing. A signed-in non-member can tell an existing id (403) from a missing
+  one (404) on `/api/services/:id`; pages return 404 for both. Ids are
+  `<org>.<slug>` and not secret, so the alpha accepts that.
+- **Alternatives**: name-only search (misses owner lookups); 404 for non-members
+  everywhere (hides existence but makes the 403 path untestable).
+
+## 10. Screenshots with Puppeteer (not Playwright)
+
+- **Date**: 2026-11-04
+- **Context**: Playwright's browser download hosts are blocked in the cloud
+  environment; Puppeteer's Chrome for Testing comes from `storage.googleapis.com`.
+- **Decision**: `puppeteer` is a root dev dependency used only by
+  `scripts/screenshots.ts`. pnpm doesn't run its install script; Chrome is fetched
+  explicitly with `pnpm exec puppeteer browsers install chrome` (Chrome 155 here).
+  No extra apt packages were needed in this VM. This VM presets
+  `PUPPETEER_EXECUTABLE_PATH` to a system Chrome, so the screenshots in
+  `docs/alpha/` were taken with that variable unset to use the downloaded
+  Chrome for Testing. `devIndicators: false` keeps Next's dev badge out of shots.
+- **Alternatives**: Playwright (post-alpha, needs allowlist changes); system Chrome.

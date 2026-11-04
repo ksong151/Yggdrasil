@@ -1,0 +1,10 @@
+{
+  "name": "@nested/api",
+  "version": "1.4.0",
+  "description": "API app.",
+  "private": true,
+  "dependencies": {
+    "@nested/shared": "*",
+    "hono": "^4.6.0"
+  }
+}
