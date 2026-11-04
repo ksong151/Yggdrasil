@@ -149,3 +149,17 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The first run failed because the sign-in redirect chain (`/` → `/orgs/acme`) finished after Puppeteer's navigation wait; it now waits for the org URL. Reading the PNGs showed the focused graph was over-zoomed, so `fitView` is capped at `maxZoom: 1.1`.
+
+### 2026-11-04 — Final reviewer pass and definition-of-done checks
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: Reviewed the whole branch against main: 1 must fix (redirect loop between `/` and `/signin` for a signed-in user with no org, hit after a database reset), 2 should fix (Node engine too loose for `--env-file-if-exists`; corepack before setup-node in CI), and nits. All fixed: a stale session now counts as signed out, `/signin` shows errors with a sign-out button, Node >=22.12, CI enables corepack after setup-node, setup exits clearly if Postgres doesn't come up, and RUN_LOCALLY troubleshooting is corrected. Reproduced the loop scenario against `pnpm dev` before and after the fix.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The reviewer couldn't read `.env.example` (the `Read(./.env.*)` deny rule also matches it); I'd written that file myself and confirmed it holds only placeholders.
+
+### 2026-11-04 — Alpha session wrap-up
+- Tool: Claude Code cloud session (+ 4 `reviewer` subagent runs)
+- What it did: Built all 15 alpha tasks. From a fresh clone with the DB and role dropped: `pnpm run setup`, seeding twice gives identical row counts, `pnpm check` (183 tests) and `pnpm build` pass, `pnpm start` with the dev login refuses to boot, curl checks pass, and 5 screenshots were taken and inspected.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Most useful habit: running the reviewer after every few tasks. It caught real bugs each time (contract test that couldn't fail, slug collisions, dev login enabled outside dev/test, the redirect loop). Least reliable habit: my own batched find-and-replace edit scripts, which broke four times on reformatted code. Surprises: `pnpm setup` being a built-in, and Next 16 writing its own AGENTS.md for agents.

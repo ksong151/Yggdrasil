@@ -10,6 +10,7 @@ export const signedOut = () => {
 };
 
 export const db = {
+  userExists: vi.fn(async (id: string) => id === "u1"),
   isMember: vi.fn(async (userId: string, orgId: string) => userId === "u1" && orgId === "acme"),
   orgExists: vi.fn(async (orgId: string) => orgId === "acme" || orgId === "globex"),
   listServices: vi.fn(),

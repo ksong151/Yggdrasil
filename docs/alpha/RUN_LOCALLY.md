@@ -6,13 +6,16 @@ services are needed beyond package downloads.
 
 ## Prerequisites
 
-- **Node 22**: `nvm install 22 && nvm use 22` (or `brew install node@22`)
+- **Node 22.12+**: `nvm install 22 && nvm use 22` (or `brew install node@22`)
 - **pnpm 10**: `corepack enable` (uses the version pinned in `package.json`)
 - **Postgres 16**, either way:
   - **Docker Desktop** (easiest). `pnpm run setup` starts the `db` service from
     `docker-compose.yml` for you if nothing is listening on port 5432.
   - **Homebrew**: `brew install postgresql@16 && brew services start postgresql@16`.
     Setup creates the `catalog` role and database with `psql`.
+  - **Linux with apt Postgres**: run setup as root (it uses `su postgres`), or create
+    the role yourself: `sudo -u postgres createuser -d -P catalog` (password `catalog`)
+    and `sudo -u postgres createdb -O catalog catalog`. Or use Docker.
 
 ## From a fresh clone
 
@@ -23,6 +26,8 @@ git clone https://github.com/ksong151/Yggdrasil.git catalog
 ```bash
 cd catalog && git checkout claude/zen-dirac-3ricgm
 ```
+
+(The checkout is only needed until the alpha PR is merged into `main`.)
 
 ```bash
 corepack enable
@@ -112,5 +117,9 @@ That deletes the Docker database volume. With Homebrew Postgres, run
   `catalog` role there if `psql` works), or stop it before using Docker.
 - **`MissingSecret` from Auth.js**: `.env` is missing `AUTH_SECRET`. Delete
   `.env` and re-run `pnpm run setup`.
-- **Sign-in page says sign-in isn't configured**: `AUTH_DEV_MODE=1` isn't set,
-  or `NODE_ENV` isn't `development` (use `pnpm dev`, not `pnpm start`).
+- **Sign-in page says sign-in isn't configured**: `AUTH_DEV_MODE=1` isn't set in
+  `.env`. Use `pnpm dev`: the dev login only works with `NODE_ENV` development/test.
+- **`pnpm start` fails with "AUTH_DEV_MODE=1 is not allowed when NODE_ENV=production"**:
+  that's intended; production refuses to boot with the dev login enabled.
+- **Stuck after resetting the database**: your old session points at a user that
+  no longer exists, so you're treated as signed out. Sign in again.

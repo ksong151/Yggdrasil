@@ -30,11 +30,11 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
-      - run: corepack enable
+      # Node 22 first, then corepack from that Node, so pnpm comes from `packageManager`.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+      - run: corepack enable && pnpm --version
       - name: Generate a per-run AUTH_SECRET (no stored secrets)
         run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile

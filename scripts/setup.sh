@@ -37,6 +37,7 @@ if ! pg_up; then
     exit 1
   fi
   for _ in $(seq 1 30); do pg_up && break; sleep 1; done
+  pg_up || { echo "Postgres didn't start within 30s; see docs/alpha/RUN_LOCALLY.md." >&2; exit 1; }
 fi
 
 # A system Postgres (not the compose one) may not have the catalog role/database yet.

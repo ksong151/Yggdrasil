@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { signIn } from "../../auth";
+import { signIn, signOut } from "../../auth";
 import { devLoginEnabled } from "../../lib/dev-mode";
 import { getSessionUser } from "../../lib/session";
 
@@ -8,8 +8,10 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (await getSessionUser()) redirect("/");
   const { error } = await props.searchParams;
+  const user = await getSessionUser();
+  // With an error (e.g. no org), stay here so it's visible; "/" would send us straight back.
+  if (user && !error) redirect("/");
   const devLogin = devLoginEnabled();
 
   return (
@@ -35,7 +37,22 @@ export default async function SignInPage(props: {
           </p>
         )}
 
-        {devLogin ? (
+        {user ? (
+          <form
+            className="mt-6"
+            action={async () => {
+              "use server";
+              await signOut({ redirectTo: "/signin" });
+            }}
+          >
+            <button
+              type="submit"
+              className="w-full rounded-md border border-slate-300 px-4 py-2.5 font-medium hover:bg-slate-50"
+            >
+              Sign out
+            </button>
+          </form>
+        ) : devLogin ? (
           <form
             className="mt-6"
             action={async () => {

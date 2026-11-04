@@ -17,6 +17,10 @@ export async function isMember(userId: string, orgId: string): Promise<boolean> 
   return m !== null;
 }
 
+export async function userExists(userId: string): Promise<boolean> {
+  return (await prisma.user.count({ where: { id: userId } })) > 0;
+}
+
 export async function orgExists(orgId: string): Promise<boolean> {
   return (await prisma.org.count({ where: { id: orgId } })) > 0;
 }
