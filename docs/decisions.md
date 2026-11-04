@@ -131,3 +131,17 @@ Newest last. Each entry: context, decision, alternatives considered.
   `<org>.<slug>` and not secret, so the alpha accepts that.
 - **Alternatives**: name-only search (misses owner lookups); 404 for non-members
   everywhere (hides existence but makes the 403 path untestable).
+
+## 10. Screenshots with Puppeteer (not Playwright)
+
+- **Date**: 2026-11-04
+- **Context**: Playwright's browser download hosts are blocked in the cloud
+  environment; Puppeteer's Chrome for Testing comes from `storage.googleapis.com`.
+- **Decision**: `puppeteer` is a root dev dependency used only by
+  `scripts/screenshots.ts`. pnpm doesn't run its install script; Chrome is fetched
+  explicitly with `pnpm exec puppeteer browsers install chrome` (Chrome 155 here).
+  No extra apt packages were needed in this VM. This VM presets
+  `PUPPETEER_EXECUTABLE_PATH` to a system Chrome, so the screenshots in
+  `docs/alpha/` were taken with that variable unset to use the downloaded
+  Chrome for Testing. `devIndicators: false` keeps Next's dev badge out of shots.
+- **Alternatives**: Playwright (post-alpha, needs allowlist changes); system Chrome.

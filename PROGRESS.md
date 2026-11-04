@@ -2,7 +2,7 @@
 Last updated: 2026-11-03T23:27:51Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
-Current task: 15 — Screenshots + RUN_LOCALLY.md
+Current task: definition-of-done checks (§8)
 `pnpm check`: passing
 
 ## Alpha tasks
@@ -20,7 +20,7 @@ Current task: 15 — Screenshots + RUN_LOCALLY.md
 - [x] 12. Dependency graph
 - [x] 13. Dev login placeholder
 - [x] 14. CI workflow
-- [ ] 15. Screenshots with Puppeteer, plus a local run guide
+- [x] 15. Screenshots with Puppeteer, plus a local run guide
 
 ## What's real vs placeholder
 - Real: pnpm workspace, strict TS, ESLint + Prettier, Vitest, `pnpm check`.
@@ -30,7 +30,7 @@ Current task: 15 — Screenshots + RUN_LOCALLY.md
 - Real: catalog search/filters, service page, dependency graph, all reading only from Postgres; REST API with 401/403/404 and zod.
 - Placeholder: login is a dev-only credentials provider (`AUTH_DEV_MODE=1`, demo user); GitHub OAuth is not built.
 - Real: CI on pull requests (check, migrate, seed twice, build).
-- Not built yet: screenshots.
+- Real: Puppeteer screenshots (`pnpm screenshots`) and `docs/alpha/RUN_LOCALLY.md`.
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -40,4 +40,4 @@ Current task: 15 — Screenshots + RUN_LOCALLY.md
 None.
 
 ## Next steps
-- Task 15: Puppeteer screenshots + docs/alpha/RUN_LOCALLY.md; then reviewer + definition-of-done checks.
+- Fresh-state run of RUN_LOCALLY.md, full reviewer pass, PR description.

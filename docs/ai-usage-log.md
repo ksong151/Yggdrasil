@@ -142,3 +142,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The must fix was a real spec miss in my own task 13 code, which the reviewer caught while reviewing task 12. Not fixed: `trustHost: true` (fine for the alpha's local dev login, revisit with OAuth) and showing `repo` in catalog rows.
+
+### 2026-11-04 — Alpha task 15: screenshots and local run guide
+- Tool: Claude Code cloud session
+- What it did: `scripts/screenshots.ts` (shot list defined once, signs in through the dev login, waits for fixture text and React Flow nodes/edges, fails on error or empty states), 5 PNGs in `docs/alpha/`, and `docs/alpha/RUN_LOCALLY.md` for Karl's Mac (Docker or Homebrew Postgres).
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The first run failed because the sign-in redirect chain (`/` → `/orgs/acme`) finished after Puppeteer's navigation wait; it now waits for the org URL. Reading the PNGs showed the focused graph was over-zoomed, so `fitView` is capped at `maxZoom: 1.1`.

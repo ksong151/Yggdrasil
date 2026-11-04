@@ -54,7 +54,7 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 | `pnpm build` | Production build of the web app |
 | `pnpm db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
 | `pnpm seed` | Run discovery + analyzers over `fixtures/orgs/acme` and upsert Postgres (idempotent) |
-| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running) |
+| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running; first run `pnpm exec puppeteer browsers install chrome`) |
 
 ## Browser tooling
 

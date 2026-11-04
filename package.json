@@ -17,7 +17,8 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
     "db:migrate": "pnpm --filter @catalog/db migrate",
-    "seed": "pnpm --filter @catalog/db seed"
+    "seed": "pnpm --filter @catalog/db seed",
+    "screenshots": "tsx scripts/screenshots.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -29,6 +30,7 @@
     "globals": "16.4.0",
     "jsdom": "27.4.0",
     "prettier": "3.9.10",
+    "puppeteer": "25.15.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.1",
