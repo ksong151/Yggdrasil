@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-11-04T00:10:10Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
+Last updated: 2026-11-04T23:32:47Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
 Current task: done. Alpha complete; all 15 tasks built and the §8 definition of done verified.
@@ -33,7 +33,7 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
 - Read-only Postgres MCP: the schema now exists; pick a maintained server and add it to `.mcp.json` with a read-only role.
-- First CI run: `.github/workflows/ci.yml` was only simulated locally (fresh clone, env vars only). Confirm the first GitHub Actions run on the PR is green.
+- Merge PR #2 (ksong151/Yggdrasil#2), which brings the alpha onto `main`; PR #1 only merged the setup commits. Its first CI run passed on 2026-11-04.
 
 ## Blockers
 None.
