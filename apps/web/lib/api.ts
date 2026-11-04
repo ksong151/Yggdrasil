@@ -12,10 +12,11 @@ export async function requireUser(): Promise<SessionUser | Response> {
   return (await getSessionUser()) ?? errorResponse(401, "unauthenticated");
 }
 
-/** Signed-in member of `orgId`, or a 401/403 response. */
-export async function requireMember(orgId: string): Promise<SessionUser | Response> {
-  const user = await requireUser();
-  if (user instanceof Response) return user;
+/** `user` if they're a member of `orgId`, else a 403 response. */
+export async function requireMember(
+  user: SessionUser,
+  orgId: string,
+): Promise<SessionUser | Response> {
   return (await isMember(user.id, orgId)) ? user : errorResponse(403, "forbidden");
 }
 

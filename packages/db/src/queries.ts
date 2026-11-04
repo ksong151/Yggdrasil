@@ -49,7 +49,7 @@ export async function listServices(orgId: string, query: ServicesQuery): Promise
     prisma.service.count({ where }),
     prisma.service.findMany({
       where,
-      orderBy: { name: "asc" },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
       skip: (query.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: { repo: { select: { name: true } }, owners: { orderBy: { handle: "asc" } } },
@@ -106,7 +106,9 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       dependents: {
         where: { internal: true },
         include: {
-          service: { select: { id: true, name: true, repo: { select: { name: true } } } },
+          service: {
+            select: { id: true, name: true, orgId: true, repo: { select: { name: true } } },
+          },
         },
         orderBy: { service: { name: "asc" } },
       },
@@ -118,6 +120,8 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
 
   const dependents = new Map<string, ServiceDetail["dependents"][number]>();
   for (const d of s.dependents) {
+    // Defense in depth: targets are only ever set within one org, but never show another org's service.
+    if (d.service.orgId !== s.orgId) continue;
     if (!dependents.has(d.service.id)) {
       dependents.set(d.service.id, {
         id: d.service.id,
@@ -167,21 +171,23 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
   return { ...detail, sources: [...paths].sort().map((p) => src(p)) };
 }
 
-export async function getGraph(orgId: string): Promise<Graph> {
-  const services = await prisma.service.findMany({
-    where: { orgId },
-    orderBy: { name: "asc" },
-    include: {
-      owners: { where: { confidence: "high" }, orderBy: { handle: "asc" } },
-      dependencies: { where: { internal: true, targetServiceId: { not: null } } },
-    },
-  });
+interface GraphServiceRow {
+  id: string;
+  name: string;
+  language: string | null;
+  owners: { handle: string; confidence: string }[];
+  dependencies: { internal: boolean; targetServiceId: string | null }[];
+}
+
+/** Nodes for every service; edges only for internal dependencies on another service in the set. */
+export function toGraph(services: readonly GraphServiceRow[]): Graph {
+  const ids = new Set(services.map((s) => s.id));
   const edges = new Map<string, Graph["edges"][number]>();
   for (const s of services) {
     for (const d of s.dependencies) {
-      if (!d.targetServiceId) continue;
-      const id = `${s.id}->${d.targetServiceId}`;
-      edges.set(id, { id, source: s.id, target: d.targetServiceId });
+      const t = d.targetServiceId;
+      if (!d.internal || !t || t === s.id || !ids.has(t)) continue;
+      edges.set(`${s.id}->${t}`, { id: `${s.id}->${t}`, source: s.id, target: t });
     }
   }
   return {
@@ -189,8 +195,17 @@ export async function getGraph(orgId: string): Promise<Graph> {
       id: s.id,
       name: s.name,
       language: s.language,
-      owners: s.owners.map((o) => o.handle),
+      owners: s.owners.filter((o) => o.confidence === "high").map((o) => o.handle),
     })),
-    edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    edges: [...edges.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
+}
+
+export async function getGraph(orgId: string): Promise<Graph> {
+  const services = await prisma.service.findMany({
+    where: { orgId },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    include: { owners: { orderBy: { handle: "asc" } }, dependencies: true },
+  });
+  return toGraph(services);
 }

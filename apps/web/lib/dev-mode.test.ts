@@ -15,6 +15,11 @@ describe("devLoginEnabled", () => {
     );
   });
 
+  it("stays off for any other NODE_ENV, including unset", () => {
+    expect(devLoginEnabled({ AUTH_DEV_MODE: "1" })).toBe(false);
+    expect(devLoginEnabled({ AUTH_DEV_MODE: "1", NODE_ENV: "staging" })).toBe(false);
+  });
+
   it("is simply off in production without AUTH_DEV_MODE", () => {
     expect(devLoginEnabled({ NODE_ENV: "production" })).toBe(false);
   });

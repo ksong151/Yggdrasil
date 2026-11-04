@@ -37,6 +37,7 @@ describe("GET /api/orgs/:orgId/graph", () => {
 
   it("returns 403 for an org the user isn't a member of", async () => {
     expect((await call("", "globex")).status).toBe(403);
+    expect(db.getGraph).not.toHaveBeenCalled();
   });
 
   it("returns every node and internal edge without focus", async () => {

@@ -25,7 +25,7 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
   const [data, setData] = useState<ServiceList>(initial);
   const [error, setError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const firstRun = useRef(true);
+  const loaded = useRef(toSearch(initialQuery));
 
   // "/" focuses the search box, unless you're already typing somewhere.
   useEffect(() => {
@@ -42,11 +42,10 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
 
   // Refetch as the query changes (debounced); the server rendered the first page.
   useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false;
-      return;
-    }
     const search = toSearch(query);
+    // The server rendered `initial`; only fetch when the query really changed.
+    if (search === loaded.current) return;
+    loaded.current = search;
     window.history.replaceState(null, "", search ? `?${search}` : window.location.pathname);
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -151,7 +150,7 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
         </ul>
       )}
 
-      {pages > 1 && (
+      {(pages > 1 || query.page > 1) && (
         <div className="flex items-center justify-end gap-3 text-sm">
           <button
             disabled={query.page <= 1}

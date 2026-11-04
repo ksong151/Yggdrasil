@@ -135,3 +135,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: none
 - Notable: Simulated it locally from a fresh clone with env vars only (no `.env`) against a new empty database: install → check → migrate → seed ×2 → build passed in ~31s. The real GitHub run hasn't been observed from this session.
+
+### 2026-11-04 — Reviewer subagent on tasks 10–12, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: The review found 1 must fix, 7 should fix, and 11 nits. Fixed: the dev login now requires `NODE_ENV` development/test (it was on for unset or staging), stable `name, id` ordering, the pager no longer gets stuck past the last page, the service page no longer 500s on a malformed id, external deps grouped by their source manifest, `dependents` scoped to the org, a pure `toGraph` with an internal-only edge test, a `GraphView` click/focus test (React Flow mocked), page-guard tests, StrictMode-safe first fetch, depth 1–5, and spec + decision 9 updated for search scope and route order.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The must fix was a real spec miss in my own task 13 code, which the reviewer caught while reviewing task 12. Not fixed: `trustHost: true` (fine for the alpha's local dev login, revisit with OAuth) and showing `repo` in catalog rows.

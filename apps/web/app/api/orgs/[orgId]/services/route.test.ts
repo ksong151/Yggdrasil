@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db, params, req, session, signedIn, signedOut } from "../../../../../test/api-mocks";
+import { db, params, req, signedIn, signedOut } from "../../../../../test/api-mocks";
 
 vi.mock("@catalog/db", async () => (await import("../../../../../test/api-mocks")).db);
 vi.mock("../../../../../lib/session", async () => ({
@@ -20,7 +20,6 @@ describe("GET /api/orgs/:orgId/services", () => {
     const res = await GET(req("/api/orgs/acme/services"), params({ orgId: "acme" }));
     expect(res.status).toBe(401);
     expect(db.listServices).not.toHaveBeenCalled();
-    expect(session.user).toBeNull();
   });
 
   it("returns 400 for an invalid query", async () => {

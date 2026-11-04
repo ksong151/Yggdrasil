@@ -91,7 +91,10 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
           ) : (
             <ul className="space-y-1.5">
               {internal.map((d) => (
-                <li key={`${d.name}-${d.scope}`} className="flex flex-wrap items-baseline gap-x-2">
+                <li
+                  key={`${d.ecosystem}-${d.name}-${d.scope}`}
+                  className="flex flex-wrap items-baseline gap-x-2"
+                >
                   <Link
                     href={`/services/${d.service!.id}`}
                     className="font-medium text-emerald-800 hover:underline"
@@ -112,20 +115,25 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
               <summary className="cursor-pointer text-slate-600">
                 {runtime.length} external runtime, {dev.length} dev dependencies
               </summary>
-              <ul className="mt-2 columns-2 gap-4 text-slate-600">
-                {external.map((d) => (
-                  <li key={`${d.name}-${d.scope}`} className="truncate">
-                    {d.name}{" "}
-                    <span className="text-xs text-slate-400">
-                      {d.version ?? ""}
-                      {d.scope === "dev" && " (dev)"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2">
-                <SourceRef source={external[0]!.source} />
-              </p>
+              {[...new Set(external.map((d) => d.source.path))].map((path) => {
+                const deps = external.filter((d) => d.source.path === path);
+                return (
+                  <div key={path} className="mt-2">
+                    <SourceRef source={deps[0]!.source} />
+                    <ul className="mt-1 columns-2 gap-4 text-slate-600">
+                      {deps.map((d) => (
+                        <li key={`${d.ecosystem}-${d.name}-${d.scope}`} className="truncate">
+                          {d.name}{" "}
+                          <span className="text-xs text-slate-400">
+                            {d.version ?? ""}
+                            {d.scope === "dev" && " (dev)"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </details>
           )}
         </Section>
@@ -171,7 +179,7 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
 
       <Section title="Sources">
         <p className="mb-2 text-sm text-slate-500">
-          Every fact on this page comes from one of these files.
+          The owners, dependencies and docs on this page come from these files.
         </p>
         <ul className="space-y-0.5">
           {service.sources.map((s) => (

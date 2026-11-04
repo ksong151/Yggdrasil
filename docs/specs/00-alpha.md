@@ -38,8 +38,9 @@ answer that from repo files alone, end to end, before we touch the GitHub API.
 
 ## Acceptance criteria
 
-- [ ] Searching the catalog for a substring of a service name returns every
-      matching service and no non-matching ones.
+- [ ] Searching the catalog for a substring (case-insensitive) returns every
+      service whose name, description, or owner handle contains it, and no
+      others (decision 9).
 - [ ] A service page shows its owners, docs links, and dependencies, each
       with its source `{ repo, path }` visible.
 - [ ] The dependency graph renders an edge for every internal dependency
@@ -53,10 +54,10 @@ answer that from repo files alone, end to end, before we touch the GitHub API.
 
 | Criterion | Test file | Fixtures |
 | --- | --- | --- |
-| Search | `apps/web/app/api/**/route.test.ts`, catalog page test | `fixtures/orgs/*` |
+| Search | `servicesWhere` unit test, catalog route + `CatalogView` tests; curl against seeded DB | `fixtures/orgs/*` |
 | Service page sources | service page test (RTL + jsdom) | repo with CODEOWNERS + README + package.json |
-| Internal edges only | graph builder unit test | repos depending on each other and on npm packages |
-| Focus node | graph component test (RTL + jsdom) | small 3-node graph |
+| Internal edges only | `toGraph` + `resolveInternalDependencies` unit tests | repos depending on each other and on npm packages |
+| Focus node | `GraphView.test.tsx` (RTL + jsdom, React Flow mocked) | small 4-node graph |
 | 401 without session | one test per route | — |
 | Seed with malformed file | analyzer tests + seed test | malformed `package.json` / `CODEOWNERS` |
 

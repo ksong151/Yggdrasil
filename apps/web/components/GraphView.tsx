@@ -90,7 +90,7 @@ export function GraphView({ orgId, initial, initialFocus, initialDepth }: Props)
             onChange={(e) => setDepth(Number(e.target.value))}
             className="rounded border border-slate-300 bg-white px-2 py-1 disabled:opacity-50"
           >
-            {[1, 2, 3].map((d) => (
+            {[1, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
                 {d} {d === 1 ? "hop" : "hops"}
               </option>
@@ -122,7 +122,7 @@ export function GraphView({ orgId, initial, initialFocus, initialDepth }: Props)
           nodesConnectable={false}
           nodesDraggable={false}
           fitView
-          fitViewOptions={{ padding: 0.15 }}
+          fitViewOptions={{ padding: 0.15, maxZoom: 1.1 }}
           proOptions={{ hideAttribution: true }}
           onNodeClick={(_, node) =>
             node.id === focus ? router.push(`/services/${node.id}`) : setFocus(node.id)

@@ -17,6 +17,8 @@ const config: NextConfig = {
   outputFileTracingRoot: repoRoot,
   // Agent context lives in the root CLAUDE.md/AGENTS.md; don't let `next dev` write another.
   agentRules: false,
+  // No dev-mode badge in screenshots.
+  devIndicators: false,
 };
 
 export default config;

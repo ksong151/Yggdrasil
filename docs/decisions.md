@@ -115,3 +115,19 @@ Newest last. Each entry: context, decision, alternatives considered.
   and text written by a dependency isn't treated as instructions.
 - **Alternatives**: a hard-coded fake session in middleware (would skip the
   real 401 paths); committing Next's AGENTS.md (two sources of agent rules).
+
+## 9. Search scope and API check order
+
+- **Date**: 2026-11-04
+- **Context**: The reviewer pointed out that search matching descriptions and
+  owners diverged from the spec's "substring of a service name", and that the
+  route check order was only written down in a skill.
+- **Decision**: `q` matches name, description, and owner handles (ILIKE), because
+  "who owns payments?" and "the recommendations API" are real searches; spec 00
+  is updated. Every API route checks, in order: session (401), input (400), the
+  org or record exists (404), membership (403). Signed-out callers learn
+  nothing. A signed-in non-member can tell an existing id (403) from a missing
+  one (404) on `/api/services/:id`; pages return 404 for both. Ids are
+  `<org>.<slug>` and not secret, so the alpha accepts that.
+- **Alternatives**: name-only search (misses owner lookups); 404 for non-members
+  everywhere (hides existence but makes the 403 path untestable).

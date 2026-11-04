@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!parsed.success) return errorResponse(400, "invalid id", parsed.error.issues);
   const service = await getService(parsed.data.id);
   if (!service) return errorResponse(404, "service not found");
-  const member = await requireMember(service.orgId);
+  const member = await requireMember(user, service.orgId);
   if (member instanceof Response) return member;
   return Response.json(ServiceDetailSchema.parse(service));
 }

@@ -31,6 +31,8 @@ describe("ServiceDetailView", () => {
     );
     expect(screen.queryByRole("link", { name: "express" })).toBeNull();
     expect(screen.getByText("1 external runtime, 0 dev dependencies")).toBeTruthy();
+    // The manifest is cited by the internal dep, the external group, and the Sources list.
+    expect(screen.getAllByText("storefront/packages/checkout-api/package.json")).toHaveLength(3);
   });
 
   it("lists docs with titles, excerpts and source files", () => {
