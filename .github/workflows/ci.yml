@@ -36,7 +36,10 @@ jobs:
           node-version: 22
       - run: corepack enable && pnpm --version
       - name: Generate a per-run AUTH_SECRET (no stored secrets)
-        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+        run: |
+          secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$secret"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm db:migrate
@@ -75,7 +78,10 @@ jobs:
           node-version: 22
       - run: corepack enable && pnpm --version
       - name: Generate a per-run AUTH_SECRET (no stored secrets)
-        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+        run: |
+          secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$secret"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       - run: pnpm seed
@@ -108,8 +114,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate throwaway stack secrets
         run: |
-          echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          password="$(openssl rand -hex 32)" secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$password"
+          echo "::add-mask::$secret"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       - name: Build and start the production stack
         working-directory: deploy
         run: docker compose up -d --build --wait --wait-timeout 300
