@@ -1,4 +1,4 @@
-// Every API route (except Auth.js's own) must return 401 without a session.
+// Every API route except the explicitly public ones must return 401 without a session.
 // Routes are discovered automatically, so a new route can't skip this.
 import { describe, expect, it, vi } from "vitest";
 import { db, signedOut } from "./api-mocks";
@@ -13,9 +13,15 @@ type Handler = (
   ctx: { params: Promise<Record<string, string>> },
 ) => Promise<Response>;
 const routes = import.meta.glob<Record<string, Handler>>("../app/api/**/route.ts");
-const protectedRoutes = Object.entries(routes).filter(([path]) => !path.includes("/api/auth/"));
+// Public on purpose: Auth.js's own endpoints, and the health check used by container healthchecks.
+const PUBLIC_ROUTES = ["../app/api/auth/[...nextauth]/route.ts", "../app/api/health/route.ts"];
+const protectedRoutes = Object.entries(routes).filter(([path]) => !PUBLIC_ROUTES.includes(path));
 
 describe("API routes without a session", () => {
+  it("lists only routes that exist as public", () => {
+    for (const path of PUBLIC_ROUTES) expect(Object.keys(routes)).toContain(path);
+  });
+
   it("discovers the alpha routes", () => {
     expect(protectedRoutes.map(([p]) => p).sort()).toEqual([
       "../app/api/orgs/[orgId]/graph/route.ts",

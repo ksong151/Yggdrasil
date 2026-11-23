@@ -17,6 +17,16 @@ export async function isMember(userId: string, orgId: string): Promise<boolean> 
   return m !== null;
 }
 
+/** True when Postgres answers a trivial query (for health checks). */
+export async function dbHealthy(): Promise<boolean> {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function userExists(userId: string): Promise<boolean> {
   return (await prisma.user.count({ where: { id: userId } })) > 0;
 }
