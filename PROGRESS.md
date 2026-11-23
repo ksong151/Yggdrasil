@@ -27,8 +27,8 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 - Real: Postgres schema + idempotent `pnpm seed`; catalog search/filters/pagination, service page, dependency graph with focus/depth, all reading only from Postgres; REST API with zod and 401/400/404/403.
 - Real: CI on pull requests (check, migrate, seed twice, build); Puppeteer screenshots (`pnpm screenshots`); `docs/alpha/RUN_LOCALLY.md`.
 - Placeholder: all data is fixture data (`fixtures/orgs/acme`, fictional Acme Outfitters, `example.com` emails). No GitHub API, worker, or queue.
-- Placeholder: login is a dev-only Auth.js credentials provider (`AUTH_DEV_MODE=1`, NODE_ENV development/test only) that signs in as `demo@example.com`. GitHub OAuth is not built.
-- Not built (post-alpha): GitHub OAuth/App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, Playwright e2e.
+- Login: dev-only credentials provider (`AUTH_DEV_MODE=1`, development/test only), plus GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set. GitHub sign-in is built and tested against mocks; a real login needs the OAuth app (Break prep).
+- Not built (post-alpha): GitHub App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, Playwright e2e.
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -39,5 +39,5 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 None.
 
 ## Next steps
-- Post-alpha (not started): GitHub OAuth replacing the dev login (revisit `trustHost`), GitHub App + sync worker, CI status analyzer, Playwright e2e once its hosts are allowlisted.
+- Post-alpha: GitHub sign-in built against mocks (spec 01; real login needs the OAuth app). Not started: GitHub App + sync worker, CI status analyzer, Playwright e2e once its hosts are allowlisted.
 - Small follow-ups from reviews (deliberately skipped for the alpha): show `repo` in catalog rows, escaped `\#` in CODEOWNERS, warn on duplicate package publishers, drop the redundant `Service.orgId` index.

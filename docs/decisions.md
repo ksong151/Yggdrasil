@@ -145,3 +145,21 @@ Newest last. Each entry: context, decision, alternatives considered.
   `docs/alpha/` were taken with that variable unset to use the downloaded
   Chrome for Testing. `devIndicators: false` keeps Next's dev badge out of shots.
 - **Alternatives**: Playwright (post-alpha, needs allowlist changes); system Chrome.
+
+## 14. GitHub sign-in: identity, orgs and tokens
+
+- **Date**: 2026-11-23
+- **Context**: Real users need GitHub sign-in (spec 01) before production is usable.
+- **Decision**: Auth.js's GitHub provider with only the `read:org` scope. Users are
+  matched by GitHub user id, orgs by GitHub's numeric org id (`Org.githubOrgId`),
+  never by email or login: emails can be unverified and org logins can be
+  re-registered after a rename, and either would let someone into another
+  org's catalog. No email is stored. On each sign-in, memberships are set to the
+  user's connected GitHub orgs; if GitHub's org lookup fails, they're left as
+  they were. The GitHub token is used once and never stored. Sessions last 12
+  hours so membership changes apply within a day. The hard-coded
+  `trustHost: true` is gone: Auth.js now trusts the Host header only in
+  development and uses `AUTH_URL` in production.
+- **Alternatives**: match by email or org login (takeover risks above); store the
+  GitHub token to refresh memberships later (a long-lived secret in every
+  session); 30-day sessions (removed members keep access for a month).

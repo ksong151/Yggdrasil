@@ -163,3 +163,18 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: Most useful habit: running the reviewer after every few tasks. It caught real bugs each time (contract test that couldn't fail, slug collisions, dev login enabled outside dev/test, the redirect loop). Least reliable habit: my own batched find-and-replace edit scripts, which broke four times on reformatted code. Surprises: `pnpm setup` being a built-in, and Next 16 writing its own AGENTS.md for agents.
+
+### 2026-11-23 — GitHub OAuth skeleton PR (spec 01)
+- Tool: Claude Code cloud session + `reviewer` subagent
+- What it did: GitHub sign-in alongside the dev login, user + membership sync by GitHub id, read-only scopes, no stored token, `AUTH_URL` in production; a `User` migration; spec 01 and decision 14. Built entirely against mocks, since there's no OAuth app yet.
+- Outcome: worked first try
+- Human intervention: none yet. A real login needs Karl's OAuth app and test org.
+- Notable: Ran it with placeholder credentials to check the wiring end to end, up to the GitHub redirect: correct scopes and callback URL. Used a separate database for this branch because another branch's migration was already applied to the shared one. `prisma migrate dev` refused to run non-interactively, so the migration SQL came from `prisma migrate diff`.
+
+### 2026-11-23 — Reviewer subagent on the OAuth skeleton, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 0 must fix, 7 should fix. The important one was a takeover path I'd designed in: matching orgs by login, which can be re-registered after a rename (and the fixture org `acme` already matched the real github.com/acme). Now orgs match by GitHub's numeric id, only `read:org` is requested, no email is stored, sessions last 12 hours, the screenshot script targets the dev button, and the sync logic has unit tests through a fake transaction.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Both security issues (org-login reuse, unverified emails) were design-level, not bugs, and no test of mine could have caught them. This is the clearest case yet for an independent review pass.
+

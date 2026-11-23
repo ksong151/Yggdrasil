@@ -48,7 +48,7 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 | Command | Does |
 | --- | --- |
 | `pnpm run setup` | Install deps, create `.env`, start Postgres, migrate, seed. Plain `pnpm setup` is a pnpm built-in, so use `run` |
-| `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`) |
+| `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`; set `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` for GitHub sign-in) |
 | `pnpm check` | `CLAUDE.md`/`AGENTS.md` identical, ESLint + Prettier, typecheck, Vitest. Runs before every commit |
 | `pnpm test` | Vitest only (`pnpm test -- <pattern>` to filter) |
 | `pnpm build` | Production build of the web app |
