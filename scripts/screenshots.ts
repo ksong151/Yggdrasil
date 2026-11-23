@@ -1,11 +1,15 @@
 // pnpm screenshots: capture the alpha's key pages into docs/alpha/.
 // Needs `pnpm dev` running with AUTH_DEV_MODE=1 (see docs/alpha/RUN_LOCALLY.md).
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer, { type Page } from "puppeteer";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../docs/alpha");
+// SCREENSHOTS_DIR lets CI write somewhere other than the committed docs/alpha/.
+const OUT_DIR = process.env.SCREENSHOTS_DIR
+  ? path.resolve(process.env.SCREENSHOTS_DIR)
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), "../docs/alpha");
 const VIEWPORT = { width: 1440, height: 900 };
 
 interface Shot {
@@ -111,11 +115,12 @@ async function signIn(page: Page): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  mkdirSync(OUT_DIR, { recursive: true });
   const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
   try {
     const page = await browser.newPage();
     await page.setViewport(VIEWPORT);
-    console.info(`Capturing ${SHOTS.length} screenshots from ${BASE_URL} into docs/alpha/`);
+    console.info(`Capturing ${SHOTS.length} screenshots from ${BASE_URL} into ${OUT_DIR}`);
     for (const shot of SHOTS.filter((s) => !s.signedIn)) await capture(page, shot);
     await signIn(page);
     for (const shot of SHOTS.filter((s) => s.signedIn)) await capture(page, shot);
