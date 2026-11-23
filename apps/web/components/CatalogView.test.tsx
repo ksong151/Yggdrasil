@@ -68,6 +68,27 @@ describe("CatalogView", () => {
     expect(screen.getByText("3 services")).toBeTruthy();
   });
 
+  it("shows the repo only when it differs from the service name", () => {
+    render(
+      <CatalogView
+        orgId="acme"
+        initial={{
+          ...all,
+          items: [
+            { ...svc("checkout-api", "@acme/payments", "TypeScript"), repo: "storefront" },
+            svc("inventory-service", "@acme/fulfillment", "Go"),
+          ],
+          total: 2,
+        }}
+        initialQuery={{ page: 1 }}
+        facets={facets}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(within(rows[0]!).getByText("in storefront")).toBeTruthy();
+    expect(within(rows[1]!).queryByText(/^in /)).toBeNull();
+  });
+
   it("filters results as you type", async () => {
     renderView();
     fireEvent.change(screen.getByLabelText("Search services"), { target: { value: "inv" } });
