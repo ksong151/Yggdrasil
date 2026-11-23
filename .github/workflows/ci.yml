@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Runs on main too, so main saves a pnpm cache that new PRs can restore.
+  push:
+    branches: [main]
 
 permissions:
   contents: read

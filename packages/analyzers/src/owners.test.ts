@@ -131,8 +131,7 @@ describe("CODEOWNERS comments and escaping", () => {
     expect(owners("* @acme/all\npkg#2/ @acme/two\n", "pkg#2/package.json")).toEqual(["@acme/two"]);
   });
 
-  it("would have failed before the fix: an escaped pattern no longer loses its tail", () => {
-    // Old parser cut at the first "#", leaving the pattern "/\\" which matches nothing useful.
+  it("matches an escaped pattern without a catch-all rule", () => {
     expect(owners("/\\#legacy/ @acme/legacy\n", "#legacy/package.json")).toEqual(["@acme/legacy"]);
   });
 });

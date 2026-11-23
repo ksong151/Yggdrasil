@@ -17,6 +17,16 @@ describe("instrumentation register", () => {
     expect(exit).toHaveBeenCalledWith(1);
   });
 
+  it("only rethrows on the edge runtime, where process.exit doesn't exist", () => {
+    vi.stubEnv("AUTH_DEV_MODE", "1");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_RUNTIME", "edge");
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(() => register()).toThrow(/not allowed when NODE_ENV=production/);
+    expect(exit).not.toHaveBeenCalled();
+  });
+
   it("does nothing when the dev login is off", () => {
     vi.stubEnv("AUTH_DEV_MODE", "0");
     vi.stubEnv("NODE_ENV", "production");

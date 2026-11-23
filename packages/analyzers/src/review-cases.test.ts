@@ -172,4 +172,13 @@ describe("duplicate package publishers in an org", () => {
     ]);
     expect(org.services.find((s) => s.slug === "ui-kit")?.warnings).toEqual([]);
   });
+
+  it("resolves dependencies to the publisher the warning names", () => {
+    const org = analyzeOrg([
+      repo("ui-kit", { "package.json": pkg("@acme/ui-kit") }),
+      repo("ui-kit-fork", { "package.json": pkg("@acme/ui-kit") }),
+      repo("web", { "package.json": pkg("web", { dependencies: { "@acme/ui-kit": "1" } }) }),
+    ]);
+    expect(org.edges.map((e) => `${e.from}->${e.to}`)).toEqual(["web->ui-kit"]);
+  });
 });
