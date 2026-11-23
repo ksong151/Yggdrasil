@@ -82,6 +82,9 @@ export const ServiceDetailSchema = z.object({
 });
 export type ServiceDetail = z.infer<typeof ServiceDetailSchema>;
 
+export const HealthSchema = z.object({ status: z.enum(["ok", "unavailable"]) });
+export type Health = z.infer<typeof HealthSchema>;
+
 export const GraphQuerySchema = z.object({
   focus: z.string().trim().min(1).max(200).optional(),
   depth: z.coerce.number().int().min(1).max(5).default(1),

@@ -20,7 +20,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U catalog"
+          --health-cmd "pg_isready -h 127.0.0.1 -U catalog -d catalog"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
@@ -58,7 +58,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U catalog"
+          --health-cmd "pg_isready -h 127.0.0.1 -U catalog -d catalog"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
@@ -85,7 +85,7 @@ jobs:
         run: |
           nohup pnpm dev > dev.log 2>&1 &
           for _ in $(seq 1 120); do
-            curl -sf http://localhost:3000/api/health && exit 0
+            curl -sf --max-time 5 http://localhost:3000/api/health && exit 0
             sleep 1
           done
           cat dev.log
@@ -106,11 +106,33 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Generate throwaway stack secrets
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - name: Build and start the production stack
         working-directory: deploy
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Check the running stack
+        working-directory: deploy
         run: |
-          export POSTGRES_PASSWORD="$(openssl rand -hex 16)" AUTH_SECRET="$(openssl rand -base64 32)"
-          docker compose up -d --build --wait
-          curl -sf http://localhost:3000/api/health
+          curl -sf --max-time 5 http://localhost:3000/api/health
+          test "$(docker compose exec -T web id -u)" != "0"
           docker compose run --rm migrate pnpm seed
-          docker compose down -v
+      - name: Check the image refuses bad config and holds no .env
+        working-directory: deploy
+        run: |
+          if docker compose run --rm --no-deps -e AUTH_SECRET= web > bad.log 2>&1; then
+            echo "web started without AUTH_SECRET"; exit 1
+          fi
+          grep -q "AUTH_SECRET" bad.log
+          docker compose run --rm --no-deps --entrypoint sh migrate -c \
+            '! find / -xdev -name ".env" -not -path "/proc/*" 2>/dev/null | grep -q .'
+      - name: Show stack logs
+        if: failure()
+        working-directory: deploy
+        run: docker compose ps -a && docker compose logs --tail 200
+      - name: Tear down
+        if: always()
+        working-directory: deploy
+        run: docker compose down -v

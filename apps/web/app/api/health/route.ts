@@ -1,4 +1,5 @@
 import { dbHealthy } from "@catalog/db";
+import { HealthSchema } from "@catalog/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -8,5 +9,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const ok = await dbHealthy();
-  return Response.json({ status: ok ? "ok" : "unavailable" }, { status: ok ? 200 : 503 });
+  return Response.json(HealthSchema.parse({ status: ok ? "ok" : "unavailable" }), {
+    status: ok ? 200 : 503,
+  });
 }

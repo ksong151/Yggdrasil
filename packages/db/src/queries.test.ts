@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { servicesWhere, toGraph } from "./queries";
+import { servicesWhere, toGraph, toWarnings } from "./queries";
 
 describe("servicesWhere", () => {
   it("scopes to the org with no filters", () => {
@@ -55,5 +55,38 @@ describe("toGraph", () => {
 
   it("labels nodes with high-confidence owners only", () => {
     expect(toGraph([svc("web")]).nodes[0]?.owners).toEqual(["@acme/team"]);
+  });
+});
+
+describe("toWarnings", () => {
+  const fact = (kind: string, path: string, line: number | null, data: unknown) => ({
+    kind,
+    data,
+    sourcePath: path,
+    sourceLine: line,
+  });
+
+  it("keeps only warning facts, sorted by file and line, citing the repo", () => {
+    expect(
+      toWarnings("legacy", [
+        fact("owner", "CODEOWNERS", 1, { handle: "@x" }),
+        fact("warning", "package.json", null, { message: "invalid JSON" }),
+        fact("warning", "CODEOWNERS", 5, { message: "second" }),
+        fact("warning", "CODEOWNERS", 2, { message: "first" }),
+      ]),
+    ).toEqual([
+      { message: "first", source: { repo: "legacy", path: "CODEOWNERS", line: 2 } },
+      { message: "second", source: { repo: "legacy", path: "CODEOWNERS", line: 5 } },
+      { message: "invalid JSON", source: { repo: "legacy", path: "package.json", line: null } },
+    ]);
+  });
+
+  it("falls back to a generic message when the stored data has none", () => {
+    expect(toWarnings("r", [fact("warning", "go.mod", null, null)])[0]?.message).toBe(
+      "unreadable file",
+    );
+    expect(toWarnings("r", [fact("warning", "go.mod", null, { message: "" })])[0]?.message).toBe(
+      "unreadable file",
+    );
   });
 });

@@ -159,7 +159,12 @@ Newest last. Each entry: context, decision, alternatives considered.
   before serving, without putting the Prisma CLI in the runtime image. Caddy is
   an opt-in `https` profile. Standalone output is enabled only when
   `NEXT_OUTPUT=standalone`, so local builds are unchanged. `/api/health` is the
-  one public API route, and the 401 test lists public routes explicitly.
+  only public route besides Auth.js's own, and the 401 test lists public routes
+  explicitly. The `tools` target runs as root: it's a one-off job (migrate, seed)
+  with no listening port. Base images use moving tags (`node:22-bookworm-slim`,
+  `postgres:16`) for security updates; pin digests if reproducible builds matter.
+  The web port binds to `WEB_BIND` (default all interfaces, so HTTP-only installs
+  work); with the Caddy profile, set it to 127.0.0.1.
 - **Alternatives**: migrate inside the web entrypoint (needs the Prisma CLI in
   the slim image, and races with several replicas); full `node:22-bookworm` base
   (no apt step, but ~1.8 GB instead of a slim image; kept as `NODE_IMAGE` option).

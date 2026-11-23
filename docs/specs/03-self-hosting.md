@@ -12,7 +12,8 @@ beyond a few secrets. Upgrades must apply database changes by themselves.
 ## Scope
 
 - Production Docker image (`Dockerfile`): `runtime` target for web, `tools`
-  target for migrations and the demo seed; amd64 and arm64.
+  target for migrations and the demo seed. amd64 is tested in CI; arm64 (e.g.
+  Apple silicon) builds from the same Dockerfile but isn't tested yet.
 - `deploy/docker-compose.yml`: Postgres with a volume, a one-off `migrate`
   job, `web`, optional Caddy (`--profile https`), later the `worker`.
 - `/api/health` and a startup configuration check.
@@ -42,9 +43,13 @@ beyond a few secrets. Upgrades must apply database changes by themselves.
 - [x] From a clean machine, the Compose stack reports `db` healthy, `migrate`
       exited 0 and `web` healthy (CI job `docker`).
 - [x] `GET /api/health` returns 200 when Postgres answers and 503 when it doesn't.
-- [x] Missing `AUTH_SECRET` or `AUTH_DEV_MODE=1` makes the container exit 1 with a message.
+- [x] Missing `AUTH_SECRET` or `AUTH_DEV_MODE=1` makes the container exit 1 with a message
+      (CI job `docker` checks the missing-secret case against the real image).
+- [x] The web container runs as a non-root user and the image contains no `.env` file
+      (CI job `docker`).
 - [x] `docker compose run --rm migrate pnpm seed` loads the demo data.
 - [ ] A user can sign in with GitHub on a fresh deployment (needs spec 01).
+- [ ] A sign-in request with a forged `Host` header still redirects to `AUTH_URL` (spec 01).
 - [ ] The worker service syncs a real org (needs spec 02).
 - [ ] Creating the GitHub App through the manifest link yields a working install.
 - [ ] Following `docs/SELF_HOSTING.md` on a fresh VM works start to finish.

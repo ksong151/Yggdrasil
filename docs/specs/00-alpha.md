@@ -66,3 +66,9 @@ answer that from repo files alone, end to end, before we touch the GitHub API.
 - Graph library choice (decide in alpha, log in `docs/decisions.md`).
 - How a "service" maps to a monorepo package (assume one service per
   workspace package with a `package.json` `name`).
+
+## Addendum (post-alpha)
+
+- [x] A service with a malformed file (e.g. `data-pipelines`' broken
+      `package.json`) shows it under "Files Catalog couldn't read" with its source
+      file (`ServiceDetailView.test.tsx`, `toWarnings` in `queries.test.ts`).

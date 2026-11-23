@@ -7,3 +7,10 @@
 .git
 docs/alpha/*.png
 coverage
+.claude
+.github
+*.pem
+*.key
+*.crt
+smoke-screenshots
+dev.log

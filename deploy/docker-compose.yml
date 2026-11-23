@@ -14,7 +14,7 @@ services:
     volumes:
       - catalog-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U catalog"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U catalog -d catalog"]
       interval: 2s
       retries: 30
 
@@ -35,7 +35,7 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in deploy/.env}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-3000}:3000"
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

@@ -22,7 +22,9 @@ From this folder:
 cp .env.example .env
 ```
 
-Set `POSTGRES_PASSWORD` and `AUTH_SECRET` in `.env` (`openssl rand -base64 32`), then:
+In `.env`, set `POSTGRES_PASSWORD` to `openssl rand -hex 32` (it must be URL-safe: base64
+can contain `/`, which breaks the database URL) and `AUTH_SECRET` to
+`openssl rand -base64 32`. Then:
 
 ```bash
 docker compose up -d --build --wait
@@ -46,6 +48,13 @@ Stop and delete everything, including the database volume:
 docker compose down -v
 ```
 
+Notes:
+
+- `POSTGRES_PASSWORD` only takes effect when the `catalog-db` volume is first
+  created. Changing it later doesn't change the existing database's password.
+- With `--profile https`, set `WEB_BIND=127.0.0.1` so port 3000 isn't reachable
+  from outside, bypassing Caddy.
+
 The web container refuses to start, with a message saying why, if
 `DATABASE_URL` or `AUTH_SECRET` is missing or invalid, or if `AUTH_DEV_MODE=1`.
 
@@ -55,5 +64,5 @@ Pass the proxy's CA as a build secret, and pick a base image that already has
 OpenSSL if your network blocks Debian's package mirrors:
 
 ```bash
-docker build --secret id=extra_ca,src=ca.crt --build-arg NODE_IMAGE=node:22-bookworm --target runtime .
+docker build --secret id=extra_ca,src=/path/outside/repo/ca.crt --build-arg NODE_IMAGE=node:22-bookworm --target runtime .
 ```

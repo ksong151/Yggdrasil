@@ -34,7 +34,8 @@ no unit test caught.
 ## Acceptance criteria
 
 - [x] CI signs in through the dev login and captures the 5 key pages, failing on
-      any error overlay, error text, or empty state (job `smoke`).
+      any error overlay, error text, or empty state (job `smoke`). Waits are on page
+      content, never fixed sleeps; a failing page is saved as `FAILED-<file>.png`.
 - [ ] Typing in the catalog search narrows the visible rows (checked in the DOM).
 - [ ] Clicking a graph node focuses it; clicking it again opens its service page.
 - [ ] Signing out, then opening a service page, lands on `/signin`.

@@ -55,7 +55,14 @@ URL (many self-hosters run behind a firewall).
       `x-ratelimit-reset` and the sync then completes.
 - [ ] A repo whose tree request fails ends with a stored warning; the other repos
       still sync.
-- [ ] `POST /api/orgs/:orgId/sync` returns 401 without a session and 403 for non-members.
+- [ ] `POST /api/orgs/:orgId/sync` returns 401 without a session, 404 for an unknown
+      org, and 403 for non-members.
+- [ ] Every GitHub request the worker makes carries an installation token (the fake
+      GitHub rejects anything else).
+- [ ] A sync fetches only analyzer-relevant paths; a 2 MB README is skipped with a
+      warning citing it.
+- [ ] Re-syncing an unchanged repo sends conditional requests and the fake GitHub
+      answers 304 for each (no rate limit spent).
 
 ## Test plan
 
@@ -69,6 +76,10 @@ URL (many self-hosters run behind a firewall).
 | Rate limits | `packages/github/src/client.test.ts` | recorded 403/429 responses |
 | Failed repo isolated | `apps/worker/test/sync.test.ts` | fake GitHub returning 500 for one repo |
 | Sync route authZ | `apps/web/app/api/orgs/[orgId]/sync/route.test.ts` | — |
+| Installation tokens, relevant paths, 304s | `packages/github/src/client.test.ts`, `apps/worker/test/sync.test.ts` | fake GitHub asserting headers and paths |
+
+The webhook route is public by design (GitHub calls it): add it to `PUBLIC_ROUTES`
+in `apps/web/test/api-401.test.ts`; its signature check replaces the session check.
 
 Real-GitHub verification happens once the test org and App exist
 (Jira epic "Break prep"); the fake GitHub covers everything else.

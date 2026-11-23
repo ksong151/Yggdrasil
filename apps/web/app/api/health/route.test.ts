@@ -6,7 +6,7 @@ vi.mock("@catalog/db", async () => (await import("../../../test/api-mocks")).db)
 const { GET } = await import("./route");
 
 describe("GET /api/health", () => {
-  it("returns 200 without a session when the database answers", async () => {
+  it("returns 200 when the database answers", async () => {
     db.dbHealthy.mockResolvedValueOnce(true);
     const res = await GET();
     expect(res.status).toBe(200);

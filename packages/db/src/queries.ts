@@ -12,6 +12,31 @@ import { prisma } from "./client";
 
 export const PAGE_SIZE = 20;
 
+interface FactRow {
+  kind: string;
+  data: unknown;
+  sourcePath: string;
+  sourceLine: number | null;
+}
+
+/** Warning facts -> ServiceDetail warnings, ordered by file then line. */
+export function toWarnings(repo: string, facts: readonly FactRow[]): ServiceDetail["warnings"] {
+  return facts
+    .filter((f) => f.kind === "warning")
+    .map((f) => {
+      const message = (f.data as { message?: unknown } | null)?.message;
+      return {
+        message: typeof message === "string" && message ? message : "unreadable file",
+        source: { repo, path: f.sourcePath, line: f.sourceLine },
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.source.path < b.source.path ? -1 : a.source.path > b.source.path ? 1 : 0) ||
+        (a.source.line ?? 0) - (b.source.line ?? 0),
+    );
+}
+
 export async function isMember(userId: string, orgId: string): Promise<boolean> {
   const m = await prisma.membership.findUnique({ where: { userId_orgId: { userId, orgId } } });
   return m !== null;
@@ -149,13 +174,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       });
     }
   }
-  const warnings = s.facts.map((f) => {
-    const data = f.data as { message?: unknown } | null;
-    return {
-      message: typeof data?.message === "string" ? data.message : "unreadable file",
-      source: src(f.sourcePath, f.sourceLine),
-    };
-  });
+  const warnings = toWarnings(repo, s.facts);
   const detail: Omit<ServiceDetail, "sources"> = {
     id: s.id,
     orgId: s.orgId,
