@@ -10,6 +10,9 @@ datasource db {
 model Org {
   id          String       @id // slug, e.g. "acme"
   name        String
+  /// GitHub's numeric org id, set when the org is connected (spec 02). Sign-in
+  /// matches on this, never on the login, because org logins can be re-registered.
+  githubOrgId String?      @unique
   repos       Repo[]
   services    Service[]
   memberships Membership[]
@@ -107,8 +110,12 @@ model Doc {
 
 model User {
   id          String       @id @default(cuid())
-  email       String       @unique
+  /// Only the seeded demo user has one; GitHub sign-in doesn't store emails.
+  email       String?      @unique
   name        String?
+  /// GitHub's numeric user id (stable across username changes), as a string.
+  githubId    String?      @unique
+  githubLogin String?
   memberships Membership[]
 }
 
