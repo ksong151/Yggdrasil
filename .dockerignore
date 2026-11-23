@@ -1,0 +1,9 @@
+# Never send secrets, local builds or dependencies into the image build.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.next
+.git
+docs/alpha/*.png
+coverage

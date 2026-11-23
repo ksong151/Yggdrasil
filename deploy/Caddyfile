@@ -1,0 +1,4 @@
+# Automatic HTTPS for $DOMAIN (set in deploy/.env); proxies to the web container.
+{$DOMAIN} {
+	reverse_proxy web:3000
+}
