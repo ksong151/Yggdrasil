@@ -75,6 +75,8 @@ export const ServiceDetailSchema = z.object({
   docs: z.array(
     z.object({ title: z.string(), path: z.string(), excerpt: z.string(), source: SourceSchema }),
   ),
+  /** Files the analyzers couldn't read (malformed manifests, bad CODEOWNERS lines). */
+  warnings: z.array(z.object({ message: z.string(), source: SourceSchema })),
   /** Every file a fact on this page came from. */
   sources: z.array(SourceSchema),
 });

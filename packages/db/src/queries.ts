@@ -103,6 +103,10 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       repo: true,
       owners: { orderBy: [{ confidence: "asc" }, { handle: "asc" }] },
       docs: { orderBy: { id: "asc" } },
+      facts: {
+        where: { kind: "warning" },
+        orderBy: [{ sourcePath: "asc" }, { sourceLine: "asc" }],
+      },
       dependencies: {
         include: { target: { select: { id: true, name: true } } },
         orderBy: [{ internal: "desc" }, { scope: "desc" }, { name: "asc" }],
@@ -135,6 +139,13 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       });
     }
   }
+  const warnings = s.facts.map((f) => {
+    const data = f.data as { message?: unknown } | null;
+    return {
+      message: typeof data?.message === "string" ? data.message : "unreadable file",
+      source: src(f.sourcePath, f.sourceLine),
+    };
+  });
   const detail: Omit<ServiceDetail, "sources"> = {
     id: s.id,
     orgId: s.orgId,
@@ -166,6 +177,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       excerpt: d.excerpt,
       source: src(d.sourcePath),
     })),
+    warnings,
   };
   const paths = new Set([
     ...detail.owners.map((o) => o.source.path),
