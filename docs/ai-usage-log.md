@@ -163,3 +163,10 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: Most useful habit: running the reviewer after every few tasks. It caught real bugs each time (contract test that couldn't fail, slug collisions, dev login enabled outside dev/test, the redirect loop). Least reliable habit: my own batched find-and-replace edit scripts, which broke four times on reformatted code. Surprises: `pnpm setup` being a built-in, and Next 16 writing its own AGENTS.md for agents.
+
+### 2026-11-23 — Headless features PR (warnings UI, health/config, Docker, smoke CI, specs 02–04)
+- Tool: Claude Code cloud session + `reviewer` subagent
+- What it did: Service pages list files the analyzers couldn't read; public `/api/health`; a startup config check; a production Docker image and `deploy/` Compose stack (migrate job, healthchecks, optional Caddy); CI jobs for a Puppeteer smoke test and the Docker stack; specs for the sync worker, self-hosting and e2e tests.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Started a Docker daemon in the sandbox and ran the whole stack: db healthy → migrate exits 0 → web healthy, demo seed loads 15 services. Hit three sandbox walls along the way: Debian mirrors blocked (built on the full Node image via a new `NODE_IMAGE` arg), Docker Hub rate-limiting a metadata check, and a healthcheck I'd hard-coded to port 3000, which running on another port exposed.
