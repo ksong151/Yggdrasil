@@ -130,6 +130,9 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
                 >
                   {s.name}
                 </Link>
+                {s.repo !== s.name && (
+                  <span className="ml-2 text-xs text-slate-400">in {s.repo}</span>
+                )}
                 {s.description && (
                   <p className="truncate text-sm text-slate-600">{s.description}</p>
                 )}

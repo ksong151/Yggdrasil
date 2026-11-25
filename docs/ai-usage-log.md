@@ -164,6 +164,13 @@ Entry format:
 - Human intervention: none
 - Notable: Most useful habit: running the reviewer after every few tasks. It caught real bugs each time (contract test that couldn't fail, slug collisions, dev login enabled outside dev/test, the redirect loop). Least reliable habit: my own batched find-and-replace edit scripts, which broke four times on reformatted code. Surprises: `pnpm setup` being a built-in, and Next 16 writing its own AGENTS.md for agents.
 
+### 2026-11-23 — Post-alpha tech-debt PR (KAN-41–45, pnpm start hang)
+- Tool: Claude Code cloud session + `reviewer` subagent
+- What it did: Catalog rows show the repo, CODEOWNERS handles `\#` and inline comments, duplicate package publishers warn, the redundant index is dropped, CI caches the pnpm store, and `pnpm start` exits instead of hanging when the production guard fires.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: My first CODEOWNERS tests failed because they analyzed the repo root instead of the package folder; once fixed, I confirmed they fail against the old parser. The reviewer found no must-fixes, but caught that a PR-only CI workflow never saves a cache new PRs can use, so CI now also runs on main.
+
 ### 2026-11-23 — Headless features PR (warnings UI, health/config, Docker, smoke CI, specs 02–04)
 - Tool: Claude Code cloud session + `reviewer` subagent
 - What it did: Service pages list files the analyzers couldn't read; public `/api/health`; a startup config check; a production Docker image and `deploy/` Compose stack (migrate job, healthchecks, optional Caddy); CI jobs for a Puppeteer smoke test and the Docker stack; specs for the sync worker, self-hosting and e2e tests.

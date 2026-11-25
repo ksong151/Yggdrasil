@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Fact } from "@catalog/shared";
-import { normalizePackageName, resolveInternalDependencies } from "./resolve";
+import { duplicatePublishers, normalizePackageName, resolveInternalDependencies } from "./resolve";
 
 const src = { repo: "r", path: "manifest" };
 const pkg = (name: string, ecosystem: "npm" | "pypi" | "go" = "npm"): Fact => ({
@@ -50,5 +50,29 @@ describe("resolveInternalDependencies", () => {
   it("normalizePackageName leaves npm and Go names alone", () => {
     expect(normalizePackageName("npm", "@Acme/UI_Kit")).toBe("@Acme/UI_Kit");
     expect(normalizePackageName("pypi", "Acme__Py.Common")).toBe("acme-py-common");
+  });
+});
+
+describe("duplicatePublishers", () => {
+  it("reports every publisher after the first (by id) for the same package", () => {
+    const dups = duplicatePublishers([
+      { id: "b-fork", facts: [pkg("@acme/ui-kit")] },
+      { id: "a-ui-kit", facts: [pkg("@acme/ui-kit"), pkg("other")] },
+      { id: "c-py", facts: [pkg("Acme_Common", "pypi")] },
+      { id: "d-py", facts: [pkg("acme-common", "pypi")] },
+    ]);
+    expect(dups.map((d) => [d.serviceId, d.winner, d.fact.name])).toEqual([
+      ["b-fork", "a-ui-kit", "@acme/ui-kit"],
+      ["d-py", "c-py", "acme-common"],
+    ]);
+  });
+
+  it("is empty when every package has one publisher", () => {
+    expect(
+      duplicatePublishers([
+        { id: "a", facts: [pkg("a")] },
+        { id: "b", facts: [pkg("b")] },
+      ]),
+    ).toEqual([]);
   });
 });

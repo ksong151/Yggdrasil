@@ -146,6 +146,19 @@ Newest last. Each entry: context, decision, alternatives considered.
   Chrome for Testing. `devIndicators: false` keeps Next's dev badge out of shots.
 - **Alternatives**: Playwright (post-alpha, needs allowlist changes); system Chrome.
 
+## 11. Post-alpha tech-debt choices
+
+- **Date**: 2026-11-23
+- **CODEOWNERS escaping**: a comment starts with `#` at the line start or after
+  whitespace (GitHub's rule); `\#` keeps its backslash because the matcher
+  (`codeowners-utils` → `ignore`) already treats `\#` as a literal `#`.
+- **Duplicate publishers**: dependencies resolve to the first publisher by
+  service id; only the shadowed services get a warning (citing their own
+  manifest), so the winner's page stays clean.
+- **CI cache**: `actions/cache` on the pnpm store keyed by `pnpm-lock.yaml`,
+  because `setup-node`'s `cache: pnpm` needs pnpm before corepack can install
+  it. CI also runs on pushes to `main` so `main` saves a cache new PRs can restore.
+
 ## 12. Production image and Compose stack
 
 - **Date**: 2026-11-23
