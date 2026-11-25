@@ -29,8 +29,8 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 - Real: service pages list files the analyzers couldn't read; public `/api/health`; startup configuration check.
 - Preview (not yet usable for real teams): production Docker image + `deploy/` Compose stack. Production has no sign-in until GitHub OAuth (spec 01).
 - Placeholder: all data is fixture data (`fixtures/orgs/acme`, fictional Acme Outfitters, `example.com` emails). No GitHub API, worker, or queue.
-- Placeholder: login is a dev-only Auth.js credentials provider (`AUTH_DEV_MODE=1`, NODE_ENV development/test only) that signs in as `demo@example.com`. GitHub OAuth is not built.
-- Not built (post-alpha): GitHub OAuth/App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, the fuller e2e suite (spec 04).
+- Login: dev-only credentials provider (`AUTH_DEV_MODE=1`, development/test only), plus GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set. GitHub sign-in is built and tested against mocks; a real login needs the OAuth app (Break prep).
+- Not built (post-alpha): GitHub App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, the fuller e2e suite (spec 04).
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
@@ -41,5 +41,5 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 None.
 
 ## Next steps
-- Post-alpha (not started): GitHub OAuth replacing the dev login (revisit `trustHost`), GitHub App + sync worker, CI status analyzer, end-to-end smoke test with Puppeteer (decided instead of Playwright).
+- Post-alpha: GitHub sign-in built against mocks (spec 01; real login needs the OAuth app). Not started: GitHub App + sync worker, CI status analyzer, end-to-end smoke test with Puppeteer (decided instead of Playwright).
 - Done after the alpha (tech-debt PR): repo shown in catalog rows, escaped `\#` and inline comments in CODEOWNERS, duplicate package publisher warnings, redundant `Service.orgId` index dropped, pnpm store cached in CI, `pnpm start` exits when the production guard fires.

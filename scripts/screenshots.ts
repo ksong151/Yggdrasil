@@ -27,7 +27,8 @@ export const SHOTS: Shot[] = [
   {
     file: "01-sign-in.png",
     path: "/signin",
-    expectText: ["Dev login — GitHub OAuth coming soon", "Sign in as Demo User"],
+    // "Dev login" covers both notes (with and without GitHub sign-in configured).
+    expectText: ["Dev login", "Sign in as Demo User"],
     signedIn: false,
   },
   {
@@ -128,7 +129,7 @@ async function captureOrSave(page: Page, shot: Shot): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
   await page.goto(`${BASE_URL}/signin`, { waitUntil: "networkidle0" });
-  await page.click("button[type=submit]");
+  await page.click("[data-testid=dev-login]");
   // The sign-in action redirects to "/", which then redirects to the user's org.
   await page
     .waitForFunction(() => location.pathname.startsWith("/orgs/"), { timeout: 15_000 })

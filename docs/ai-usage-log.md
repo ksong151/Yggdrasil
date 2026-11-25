@@ -184,3 +184,25 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The password bug would only show up for real users, because CI happened to use a hex password. A good example of a reviewer reading docs as carefully as code. Didn't split the PR as it suggested, because Karl asked for exactly two PRs here.
+
+### 2026-11-23 — GitHub OAuth skeleton PR (spec 01)
+- Tool: Claude Code cloud session + `reviewer` subagent
+- What it did: GitHub sign-in alongside the dev login, user + membership sync by GitHub id, read-only scopes, no stored token, `AUTH_URL` in production; a `User` migration; spec 01 and decision 14. Built entirely against mocks, since there's no OAuth app yet.
+- Outcome: worked first try
+- Human intervention: none yet. A real login needs Karl's OAuth app and test org.
+- Notable: Ran it with placeholder credentials to check the wiring end to end, up to the GitHub redirect: correct scopes and callback URL. Used a separate database for this branch because another branch's migration was already applied to the shared one. `prisma migrate dev` refused to run non-interactively, so the migration SQL came from `prisma migrate diff`.
+
+### 2026-11-23 — Reviewer subagent on the OAuth skeleton, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 0 must fix, 7 should fix. The important one was a takeover path I'd designed in: matching orgs by login, which can be re-registered after a rename (and the fixture org `acme` already matched the real github.com/acme). Now orgs match by GitHub's numeric id, only `read:org` is requested, no email is stored, sessions last 12 hours, the screenshot script targets the dev button, and the sync logic has unit tests through a fake transaction.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Both security issues (org-login reuse, unverified emails) were design-level, not bugs, and no test of mine could have caught them. This is the clearest case yet for an independent review pass.
+
+
+### 2026-11-25 — Merging the three post-alpha PRs
+- Tool: Claude Code cloud session
+- What it did: Merged #3 and #4 at Karl's request, merging `main` into each remaining branch first (conflicts only in `instrumentation.ts`, the decision and usage logs, and `PROGRESS.md`). Then added the follow-up both PRs had listed: the startup check now requires `AUTH_URL` in production.
+- Outcome: worked first try
+- Human intervention: Karl asked for the merges; agents don't merge on their own.
+- Notable: Checked that the two new migrations from different branches apply in order to a fresh database with no schema drift, before relying on CI for it.

@@ -10,6 +10,13 @@ const Production = Base.extend({
   AUTH_SECRET: z
     .string({ error: "is required (generate one with: openssl rand -base64 32)" })
     .min(32, "must be at least 32 characters (generate one with: openssl rand -base64 32)"),
+  // Sign-in redirects come from AUTH_URL in production, never the request's Host header.
+  AUTH_URL: z
+    .string({
+      error:
+        "is required: the public URL people open Catalog at (e.g. https://catalog.example.com)",
+    })
+    .url("must be a full URL such as https://catalog.example.com"),
 });
 
 /** Every configuration problem, as "NAME: what's wrong". Empty when the config is usable. */

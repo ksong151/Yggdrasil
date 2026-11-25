@@ -121,5 +121,10 @@ That deletes the Docker database volume. With Homebrew Postgres, run
   `.env`. Use `pnpm dev`: the dev login only works with `NODE_ENV` development/test.
 - **`pnpm start` fails with "AUTH_DEV_MODE=1 is not allowed when NODE_ENV=production"**:
   that's intended; production refuses to boot with the dev login enabled.
+- **Every page fails with `UntrustedHost` under `pnpm start`**: production needs
+  `AUTH_URL` (the app's public URL) in `.env`. `pnpm dev` doesn't.
+- **"Sign in with GitHub" signs in but shows "not a member of any org"**: the org
+  isn't connected yet (see `docs/specs/01-github-oauth.md`), or it restricts OAuth
+  apps and an owner needs to approve Catalog on GitHub.
 - **Stuck after resetting the database**: your old session points at a user that
   no longer exists, so you're treated as signed out. Sign in again.
