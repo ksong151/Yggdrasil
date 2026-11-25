@@ -199,3 +199,10 @@ Entry format:
 - Human intervention: none
 - Notable: Both security issues (org-login reuse, unverified emails) were design-level, not bugs, and no test of mine could have caught them. This is the clearest case yet for an independent review pass.
 
+
+### 2026-11-25 — Merging the three post-alpha PRs
+- Tool: Claude Code cloud session
+- What it did: Merged #3 and #4 at Karl's request, merging `main` into each remaining branch first (conflicts only in `instrumentation.ts`, the decision and usage logs, and `PROGRESS.md`). Then added the follow-up both PRs had listed: the startup check now requires `AUTH_URL` in production.
+- Outcome: worked first try
+- Human intervention: Karl asked for the merges; agents don't merge on their own.
+- Notable: Checked that the two new migrations from different branches apply in order to a fresh database with no schema drift, before relying on CI for it.

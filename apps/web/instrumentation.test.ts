@@ -11,6 +11,7 @@ const prod = () => {
   vi.stubEnv("NEXT_RUNTIME", "nodejs");
   vi.stubEnv("DATABASE_URL", "postgresql://catalog:pw@db:5432/catalog");
   vi.stubEnv("AUTH_SECRET", "x".repeat(44));
+  vi.stubEnv("AUTH_URL", "https://catalog.example.com");
   vi.stubEnv("AUTH_DEV_MODE", "0");
 };
 const trapExit = () => {

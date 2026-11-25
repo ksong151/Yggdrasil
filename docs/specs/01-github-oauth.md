@@ -59,6 +59,7 @@ passwords or GitHub tokens.
       work (verified manually).
 - [ ] A real GitHub account signs in and lands on its org's catalog (needs the
       OAuth app and test org).
+- [x] Production refuses to start without a valid `AUTH_URL` (`config.test.ts`).
 - [ ] With `AUTH_URL` set in production, a request with a forged `Host` header
       still gets redirects to `AUTH_URL`.
 - [ ] A GitHub user in no Catalog org sees the "no org" message, not a loop.
@@ -88,5 +89,5 @@ its id by hand: `UPDATE "Org" SET "githubOrgId" = '<numeric id>' WHERE id = '<sl
   periodically instead?
 - Should a GitHub user with no Catalog org be allowed to finish signing in (and
   see "no org"), or be rejected at GitHub's callback?
-- The config check (PR #4) should require `AUTH_URL` in production once both merge.
-  Note that `AUTH_TRUST_HOST=1` without `AUTH_URL` turns Host-header trust back on.
+- `AUTH_TRUST_HOST=1` would turn Host-header trust back on; the startup check now
+  requires `AUTH_URL` in production, so that combination never runs without it.
