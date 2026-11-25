@@ -4,7 +4,7 @@ import { slugify, type AnalyzerWarning, type Fact } from "@catalog/shared";
 import { discoverServices, type DiscoveredService, type RepoSnapshot } from "./discovery";
 import { byCodePoint } from "./paths";
 import { analyzers } from "./registry";
-import { resolveInternalDependencies, type InternalEdge } from "./resolve";
+import { duplicatePublishers, resolveInternalDependencies, type InternalEdge } from "./resolve";
 
 export interface AnalyzedService extends DiscoveredService {
   facts: Fact[];
@@ -66,6 +66,15 @@ export function analyzeOrg(repos: readonly RepoSnapshot[]): OrgAnalysis {
     return { ...s, facts, warnings: serviceWarnings };
   });
 
-  const edges = resolveInternalDependencies(services.map((s) => ({ id: s.slug, facts: s.facts })));
+  const serviceFacts = services.map((s) => ({ id: s.slug, facts: s.facts }));
+  for (const dup of duplicatePublishers(serviceFacts)) {
+    services
+      .find((s) => s.slug === dup.serviceId)
+      ?.warnings.push({
+        source: dup.fact.source,
+        message: `package "${dup.fact.name}" is also published by ${dup.winner}; dependencies on it resolve to ${dup.winner}`,
+      });
+  }
+  const edges = resolveInternalDependencies(serviceFacts);
   return { services, edges, warnings };
 }

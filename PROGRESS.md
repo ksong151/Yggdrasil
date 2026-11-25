@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-11-04T23:32:47Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
+Last updated: 2026-11-23T22:34:41Z · Session: https://claude.ai/code/session_01BBeQbJdir5iK3y8q3F1Buj
 
 ## Status
 Current task: done. Alpha complete; all 15 tasks built and the §8 definition of done verified.
@@ -39,5 +39,5 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 None.
 
 ## Next steps
-- Post-alpha: GitHub sign-in built against mocks (spec 01; real login needs the OAuth app). Not started: GitHub App + sync worker, CI status analyzer, Playwright e2e once its hosts are allowlisted.
-- Small follow-ups from reviews (deliberately skipped for the alpha): show `repo` in catalog rows, escaped `\#` in CODEOWNERS, warn on duplicate package publishers, drop the redundant `Service.orgId` index.
+- Post-alpha: GitHub sign-in built against mocks (spec 01; real login needs the OAuth app). Not started: GitHub App + sync worker, CI status analyzer, end-to-end smoke test with Puppeteer (decided instead of Playwright).
+- Done after the alpha (tech-debt PR): repo shown in catalog rows, escaped `\#` and inline comments in CODEOWNERS, duplicate package publisher warnings, redundant `Service.orgId` index dropped, pnpm store cached in CI, `pnpm start` exits when the production guard fires.

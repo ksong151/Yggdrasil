@@ -27,7 +27,9 @@ function parseCodeowners(
   const warnings: AnalyzerWarning[] = [];
   content.split("\n").forEach((raw, i) => {
     const line = i + 1;
-    const text = raw.split("#")[0]?.trim() ?? "";
+    // A comment starts with "#" at the line start or after whitespace; "\#" is a literal "#"
+    // (the backslash is kept: the pattern matcher understands it).
+    const text = raw.replace(/(^|\s)#.*$/, "$1").trim();
     if (!text) return;
     const [pattern = "", ...owners] = text.split(/\s+/);
     if (owners.length === 0 && pattern.includes("@")) {
