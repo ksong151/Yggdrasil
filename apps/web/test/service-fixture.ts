@@ -68,6 +68,7 @@ export const checkoutApi: ServiceDetail = {
       source: src("packages/checkout-api/docs/runbook.md"),
     },
   ],
+  warnings: [],
   sources: [
     src(".github/CODEOWNERS"),
     src("packages/checkout-api/README.md"),

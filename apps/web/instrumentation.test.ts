@@ -6,32 +6,48 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const prod = () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NEXT_RUNTIME", "nodejs");
+  vi.stubEnv("DATABASE_URL", "postgresql://catalog:pw@db:5432/catalog");
+  vi.stubEnv("AUTH_SECRET", "x".repeat(44));
+  vi.stubEnv("AUTH_DEV_MODE", "0");
+};
+const trapExit = () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  return vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+};
+
 describe("instrumentation register", () => {
-  it("exits the Node server when the dev login is enabled in production", () => {
+  it("boots with a valid production config", () => {
+    prod();
+    const exit = trapExit();
+    expect(() => register()).not.toThrow();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("exits when required configuration is missing", () => {
+    prod();
+    vi.stubEnv("AUTH_SECRET", "");
+    const exit = trapExit();
+    expect(() => register()).toThrow(/Invalid configuration:[\s\S]*AUTH_SECRET/);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it("exits when the dev login is enabled in production", () => {
+    prod();
     vi.stubEnv("AUTH_DEV_MODE", "1");
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_RUNTIME", "nodejs");
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const exit = trapExit();
     expect(() => register()).toThrow(/not allowed when NODE_ENV=production/);
     expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("only rethrows on the edge runtime, where process.exit doesn't exist", () => {
-    vi.stubEnv("AUTH_DEV_MODE", "1");
-    vi.stubEnv("NODE_ENV", "production");
+    prod();
     vi.stubEnv("NEXT_RUNTIME", "edge");
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() => register()).toThrow(/not allowed when NODE_ENV=production/);
-    expect(exit).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the dev login is off", () => {
-    vi.stubEnv("AUTH_DEV_MODE", "0");
-    vi.stubEnv("NODE_ENV", "production");
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
-    expect(() => register()).not.toThrow();
+    vi.stubEnv("AUTH_DEV_MODE", "1");
+    const exit = trapExit();
+    expect(() => register()).toThrow();
     expect(exit).not.toHaveBeenCalled();
   });
 });

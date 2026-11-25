@@ -63,3 +63,29 @@ describe("ServiceDetailView", () => {
     expect(screen.getByText(/No owner found/)).toBeTruthy();
   });
 });
+
+describe("ServiceDetailView warnings", () => {
+  it("lists files that couldn't be read, with their source", () => {
+    render(
+      <ServiceDetailView
+        service={{
+          ...checkoutApi,
+          warnings: [
+            {
+              message: "package.json: invalid JSON: Unexpected end of JSON input",
+              source: { repo: "data-pipelines", path: "package.json", line: null },
+            },
+          ],
+        }}
+      />,
+    );
+    const box = screen.getByRole("region", { name: "Files Catalog couldn't read (1)" });
+    expect(within(box).getByText(/invalid JSON/)).toBeTruthy();
+    expect(within(box).getByText("data-pipelines/package.json")).toBeTruthy();
+  });
+
+  it("shows nothing when every file was readable", () => {
+    render(<ServiceDetailView service={checkoutApi} />);
+    expect(screen.queryByRole("region", { name: /couldn't read/ })).toBeNull();
+  });
+});

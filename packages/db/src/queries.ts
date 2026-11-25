@@ -12,9 +12,44 @@ import { prisma } from "./client";
 
 export const PAGE_SIZE = 20;
 
+interface FactRow {
+  kind: string;
+  data: unknown;
+  sourcePath: string;
+  sourceLine: number | null;
+}
+
+/** Warning facts -> ServiceDetail warnings, ordered by file then line. */
+export function toWarnings(repo: string, facts: readonly FactRow[]): ServiceDetail["warnings"] {
+  return facts
+    .filter((f) => f.kind === "warning")
+    .map((f) => {
+      const message = (f.data as { message?: unknown } | null)?.message;
+      return {
+        message: typeof message === "string" && message ? message : "unreadable file",
+        source: { repo, path: f.sourcePath, line: f.sourceLine },
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.source.path < b.source.path ? -1 : a.source.path > b.source.path ? 1 : 0) ||
+        (a.source.line ?? 0) - (b.source.line ?? 0),
+    );
+}
+
 export async function isMember(userId: string, orgId: string): Promise<boolean> {
   const m = await prisma.membership.findUnique({ where: { userId_orgId: { userId, orgId } } });
   return m !== null;
+}
+
+/** True when Postgres answers a trivial query (for health checks). */
+export async function dbHealthy(): Promise<boolean> {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function userExists(userId: string): Promise<boolean> {
@@ -103,6 +138,10 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       repo: true,
       owners: { orderBy: [{ confidence: "asc" }, { handle: "asc" }] },
       docs: { orderBy: { id: "asc" } },
+      facts: {
+        where: { kind: "warning" },
+        orderBy: [{ sourcePath: "asc" }, { sourceLine: "asc" }],
+      },
       dependencies: {
         include: { target: { select: { id: true, name: true } } },
         orderBy: [{ internal: "desc" }, { scope: "desc" }, { name: "asc" }],
@@ -135,6 +174,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       });
     }
   }
+  const warnings = toWarnings(repo, s.facts);
   const detail: Omit<ServiceDetail, "sources"> = {
     id: s.id,
     orgId: s.orgId,
@@ -166,6 +206,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       excerpt: d.excerpt,
       source: src(d.sourcePath),
     })),
+    warnings,
   };
   const paths = new Set([
     ...detail.owners.map((o) => o.source.path),

@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { configProblems } from "./config";
+
+const secret = "x".repeat(44);
+
+describe("configProblems", () => {
+  it("accepts a complete production config", () => {
+    expect(
+      configProblems({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://catalog:pw@db:5432/catalog",
+        AUTH_SECRET: secret,
+      }),
+    ).toEqual([]);
+  });
+
+  it("lists every problem at once, with how to fix it", () => {
+    expect(configProblems({ NODE_ENV: "production", AUTH_SECRET: "short" })).toEqual([
+      "DATABASE_URL is required",
+      "AUTH_SECRET must be at least 32 characters (generate one with: openssl rand -base64 32)",
+    ]);
+  });
+
+  it("rejects a non-Postgres database URL", () => {
+    expect(configProblems({ DATABASE_URL: "mysql://x" })).toEqual([
+      "DATABASE_URL must be a postgresql:// connection URL",
+    ]);
+  });
+
+  it("doesn't require AUTH_SECRET outside production", () => {
+    expect(
+      configProblems({ NODE_ENV: "development", DATABASE_URL: "postgres://localhost/db" }),
+    ).toEqual([]);
+  });
+});

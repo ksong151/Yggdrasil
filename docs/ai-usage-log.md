@@ -170,3 +170,17 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: My first CODEOWNERS tests failed because they analyzed the repo root instead of the package folder; once fixed, I confirmed they fail against the old parser. The reviewer found no must-fixes, but caught that a PR-only CI workflow never saves a cache new PRs can use, so CI now also runs on main.
+
+### 2026-11-23 — Headless features PR (warnings UI, health/config, Docker, smoke CI, specs 02–04)
+- Tool: Claude Code cloud session + `reviewer` subagent
+- What it did: Service pages list files the analyzers couldn't read; public `/api/health`; a startup config check; a production Docker image and `deploy/` Compose stack (migrate job, healthchecks, optional Caddy); CI jobs for a Puppeteer smoke test and the Docker stack; specs for the sync worker, self-hosting and e2e tests.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Started a Docker daemon in the sandbox and ran the whole stack: db healthy → migrate exits 0 → web healthy, demo seed loads 15 services. Hit three sandbox walls along the way: Debian mirrors blocked (built on the full Node image via a new `NODE_IMAGE` arg), Docker Hub rate-limiting a metadata check, and a healthcheck I'd hard-coded to port 3000, which running on another port exposed.
+
+### 2026-11-23 — Reviewer subagent on the headless-features PR, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 1 must fix (the deploy guide suggested a base64 Postgres password, whose `/` breaks the database URL), 10 should fix, 10 nits. Fixed: hex password guidance, TCP `pg_isready`, CI now checks the real image (refuses a missing secret, non-root, no `.env`) and shows logs on failure, `WEB_BIND` so Caddy can't be bypassed, a tested `toWarnings` mapping, zod on `/api/health`, missing spec criteria, and no fixed sleep in the screenshot script.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The password bug would only show up for real users, because CI happened to use a hex password. A good example of a reviewer reading docs as carefully as code. Didn't split the PR as it suggested, because Karl asked for exactly two PRs here.

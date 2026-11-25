@@ -75,10 +75,15 @@ export const ServiceDetailSchema = z.object({
   docs: z.array(
     z.object({ title: z.string(), path: z.string(), excerpt: z.string(), source: SourceSchema }),
   ),
+  /** Files the analyzers couldn't read (malformed manifests, bad CODEOWNERS lines). */
+  warnings: z.array(z.object({ message: z.string(), source: SourceSchema })),
   /** Every file a fact on this page came from. */
   sources: z.array(SourceSchema),
 });
 export type ServiceDetail = z.infer<typeof ServiceDetailSchema>;
+
+export const HealthSchema = z.object({ status: z.enum(["ok", "unavailable"]) });
+export type Health = z.infer<typeof HealthSchema>;
 
 export const GraphQuerySchema = z.object({
   focus: z.string().trim().min(1).max(200).optional(),
