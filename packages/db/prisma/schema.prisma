@@ -45,8 +45,7 @@ model Service {
   dependencies Dependency[] @relation("DependencyFrom")
   dependents   Dependency[] @relation("DependencyTo")
 
-  @@unique([orgId, slug])
-  @@index([orgId])
+  @@unique([orgId, slug]) // also serves lookups by orgId alone
 }
 
 /// Every raw analyzer fact and warning, exactly as produced.

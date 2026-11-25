@@ -155,3 +155,30 @@ describe("malformed files in the seeded acme org", () => {
     expect(pipelines?.facts.find((f) => f.kind === "language")).toMatchObject({ value: "Python" });
   });
 });
+
+describe("duplicate package publishers in an org", () => {
+  it("warns on the service whose package is shadowed", () => {
+    const org = analyzeOrg([
+      repo("ui-kit", { "package.json": pkg("@acme/ui-kit") }),
+      repo("ui-kit-fork", { "package.json": pkg("@acme/ui-kit") }),
+    ]);
+    const fork = org.services.find((s) => s.slug === "ui-kit-fork");
+    expect(fork?.warnings).toEqual([
+      {
+        source: { repo: "ui-kit-fork", path: "package.json" },
+        message:
+          'package "@acme/ui-kit" is also published by ui-kit; dependencies on it resolve to ui-kit',
+      },
+    ]);
+    expect(org.services.find((s) => s.slug === "ui-kit")?.warnings).toEqual([]);
+  });
+
+  it("resolves dependencies to the publisher the warning names", () => {
+    const org = analyzeOrg([
+      repo("ui-kit", { "package.json": pkg("@acme/ui-kit") }),
+      repo("ui-kit-fork", { "package.json": pkg("@acme/ui-kit") }),
+      repo("web", { "package.json": pkg("web", { dependencies: { "@acme/ui-kit": "1" } }) }),
+    ]);
+    expect(org.edges.map((e) => `${e.from}->${e.to}`)).toEqual(["web->ui-kit"]);
+  });
+});

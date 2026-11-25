@@ -110,3 +110,28 @@ describe("ownerType", () => {
     expect(ownerType("Jane Doe")).toBe("name");
   });
 });
+
+describe("CODEOWNERS comments and escaping", () => {
+  // Owners are matched against the service's manifest, so the service root is the file's folder.
+  const owners = (codeowners: string, manifest: string) =>
+    ownersAnalyzer({
+      repo: "r",
+      root: manifest.includes("/") ? manifest.slice(0, manifest.lastIndexOf("/")) : "",
+      files: { CODEOWNERS: codeowners, [manifest]: "{}" },
+    }).facts.map((f) => (f.kind === "owner" ? f.handle : null));
+
+  it("treats \\# as a literal # in a pattern", () => {
+    expect(owners("* @acme/all\n/\\#legacy/ @acme/legacy\n", "#legacy/package.json")).toEqual([
+      "@acme/legacy",
+    ]);
+  });
+
+  it("ignores inline comments after whitespace but keeps # inside a path", () => {
+    expect(owners("* @acme/all # everyone\n", "package.json")).toEqual(["@acme/all"]);
+    expect(owners("* @acme/all\npkg#2/ @acme/two\n", "pkg#2/package.json")).toEqual(["@acme/two"]);
+  });
+
+  it("matches an escaped pattern without a catch-all rule", () => {
+    expect(owners("/\\#legacy/ @acme/legacy\n", "#legacy/package.json")).toEqual(["@acme/legacy"]);
+  });
+});
