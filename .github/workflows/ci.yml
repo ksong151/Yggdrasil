@@ -23,7 +23,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U catalog"
+          --health-cmd "pg_isready -h 127.0.0.1 -U catalog -d catalog"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
@@ -48,10 +48,112 @@ jobs:
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-store-${{ runner.os }}-
       - name: Generate a per-run AUTH_SECRET (no stored secrets)
-        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+        run: |
+          secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$secret"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm db:migrate
       - name: Seed twice (must be idempotent)
         run: pnpm seed && pnpm seed
       - run: pnpm build
+
+  # Real-browser smoke test: signs in through the dev login and checks the key pages.
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: catalog
+          POSTGRES_PASSWORD: catalog
+          POSTGRES_DB: catalog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U catalog -d catalog"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # Throwaway CI database; not a real credential.
+      DATABASE_URL: postgresql://catalog:catalog@localhost:5432/catalog
+      NEXT_TELEMETRY_DISABLED: "1"
+      AUTH_DEV_MODE: "1"
+      SCREENSHOTS_DIR: smoke-screenshots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable && pnpm --version
+      - name: Generate a per-run AUTH_SECRET (no stored secrets)
+        run: |
+          secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$secret"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm seed
+      - name: Download Chrome for Puppeteer
+        run: pnpm exec puppeteer browsers install chrome
+      - name: Start the app
+        run: |
+          nohup pnpm dev > dev.log 2>&1 &
+          for _ in $(seq 1 120); do
+            curl -sf --max-time 5 http://localhost:3000/api/health && exit 0
+            sleep 1
+          done
+          cat dev.log
+          exit 1
+      - run: pnpm screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: |
+            smoke-screenshots/
+            dev.log
+          if-no-files-found: ignore
+
+  # Builds the production image and runs the deploy/ Compose stack end to end.
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate throwaway stack secrets
+        run: |
+          password="$(openssl rand -hex 32)" secret="$(openssl rand -base64 32)"
+          echo "::add-mask::$password"
+          echo "::add-mask::$secret"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Build and start the production stack
+        working-directory: deploy
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Check the running stack
+        working-directory: deploy
+        run: |
+          curl -sf --max-time 5 http://localhost:3000/api/health
+          test "$(docker compose exec -T web id -u)" != "0"
+          docker compose run --rm migrate pnpm seed
+      - name: Check the image refuses bad config and holds no .env
+        working-directory: deploy
+        run: |
+          if docker compose run --rm --no-deps -e AUTH_SECRET= web > bad.log 2>&1; then
+            echo "web started without AUTH_SECRET"; exit 1
+          fi
+          grep -q "AUTH_SECRET" bad.log
+          docker compose run --rm --no-deps --entrypoint sh migrate -c \
+            '! find / -xdev -name ".env" -not -path "/proc/*" 2>/dev/null | grep -q .'
+      - name: Show stack logs
+        if: failure()
+        working-directory: deploy
+        run: docker compose ps -a && docker compose logs --tail 200
+      - name: Tear down
+        if: always()
+        working-directory: deploy
+        run: docker compose down -v

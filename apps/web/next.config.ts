@@ -19,6 +19,8 @@ const config: NextConfig = {
   agentRules: false,
   // No dev-mode badge in screenshots.
   devIndicators: false,
+  // Self-contained server for the Docker image (see Dockerfile); local builds are unchanged.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
 };
 
 export default config;

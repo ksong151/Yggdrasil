@@ -177,6 +177,31 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
         )}
       </Section>
 
+      {service.warnings.length > 0 && (
+        <section
+          aria-labelledby="warnings"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-5"
+        >
+          <h2 id="warnings" className="mb-1 text-sm font-semibold text-amber-900">
+            Files Catalog couldn&apos;t read ({service.warnings.length})
+          </h2>
+          <p className="mb-3 text-sm text-amber-800">
+            Facts from these files are missing above. Fix the file and re-sync.
+          </p>
+          <ul className="space-y-1.5">
+            {service.warnings.map((w) => (
+              <li
+                key={`${w.source.path}:${w.source.line ?? ""}:${w.message}`}
+                className="flex flex-wrap items-baseline gap-x-2 text-sm text-amber-950"
+              >
+                <span>{w.message}</span>
+                <SourceRef source={w.source} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <Section title="Sources">
         <p className="mb-2 text-sm text-slate-500">
           The owners, dependencies and docs on this page come from these files.

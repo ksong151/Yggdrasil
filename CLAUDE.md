@@ -36,6 +36,7 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | `fixtures/orgs/` | Fake org repos used by tests and `pnpm seed` |
 | `scripts/` | Setup and screenshot scripts (not app code) |
 | `docs/alpha/` | Alpha screenshots and `RUN_LOCALLY.md` |
+| `deploy/` | Production Compose stack (`Dockerfile` at the root); see `deploy/README.md` |
 | `docs/specs/` | One spec per feature (`NN-<slug>.md`) |
 | `docs/decisions.md` | Decision log |
 | `docs/ai-usage-log.md` | Log of notable AI-tool moments |
@@ -60,9 +61,8 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 
 - Screenshots use Puppeteer, from `scripts/` only. Its Chrome download host is
   allowed in the cloud environment.
-- Playwright is planned for post-alpha end-to-end tests. Before adding it,
-  `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` must be on
-  the environment's network allowlist.
+- End-to-end tests also use Puppeteer (with Vitest), not Playwright (decision 13).
+  CI job `smoke` runs `pnpm screenshots` as a real-browser smoke test.
 - Page-level tests use Vitest + React Testing Library + jsdom.
 
 ## Conventions
@@ -81,6 +81,7 @@ One row per route; `add-endpoint` appends here.
 
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
+| GET | `/api/health` | **public** (healthchecks) | `{ status: "ok" }` 200, or 503 when Postgres is down |
 | GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
 | GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
 | GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |

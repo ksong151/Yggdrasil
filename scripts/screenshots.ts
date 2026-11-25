@@ -1,11 +1,15 @@
 // pnpm screenshots: capture the alpha's key pages into docs/alpha/.
 // Needs `pnpm dev` running with AUTH_DEV_MODE=1 (see docs/alpha/RUN_LOCALLY.md).
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer, { type Page } from "puppeteer";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../docs/alpha");
+// SCREENSHOTS_DIR lets CI write somewhere other than the committed docs/alpha/.
+const OUT_DIR = process.env.SCREENSHOTS_DIR
+  ? path.resolve(process.env.SCREENSHOTS_DIR)
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), "../docs/alpha");
 const VIEWPORT = { width: 1440, height: 900 };
 
 interface Shot {
@@ -90,7 +94,17 @@ async function capture(page: Page, shot: Shot): Promise<void> {
       selector,
       minCount,
     );
-    await new Promise((r) => setTimeout(r, 500)); // let fitView settle
+    // Wait until React Flow has fitted the view (its viewport transform stops changing).
+    await page.waitForFunction(
+      () => {
+        const w = window as unknown as { __lastTransform?: string };
+        const t = document.querySelector(".react-flow__viewport")?.getAttribute("style") ?? "";
+        const settled = t !== "" && t === w.__lastTransform;
+        w.__lastTransform = t;
+        return settled;
+      },
+      { polling: 200, timeout: 10_000 },
+    );
   }
   const text = await bodyText(page);
   const error = ERROR_TEXT.find((t) => text.includes(t));
@@ -99,6 +113,18 @@ async function capture(page: Page, shot: Shot): Promise<void> {
     throw new Error(`${shot.path}: error overlay`);
   await page.screenshot({ path: path.join(OUT_DIR, shot.file) as `${string}.png` });
   console.info(`  ✓ ${shot.file}  (${shot.path})`);
+}
+
+/** Capture a shot; on failure, save what the page showed as FAILED-<file> before rethrowing. */
+async function captureOrSave(page: Page, shot: Shot): Promise<void> {
+  try {
+    await capture(page, shot);
+  } catch (err) {
+    await page
+      .screenshot({ path: path.join(OUT_DIR, `FAILED-${shot.file}`) as `${string}.png` })
+      .catch(() => undefined);
+    throw err;
+  }
 }
 
 async function signIn(page: Page): Promise<void> {
@@ -112,14 +138,15 @@ async function signIn(page: Page): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  mkdirSync(OUT_DIR, { recursive: true });
   const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
   try {
     const page = await browser.newPage();
     await page.setViewport(VIEWPORT);
-    console.info(`Capturing ${SHOTS.length} screenshots from ${BASE_URL} into docs/alpha/`);
-    for (const shot of SHOTS.filter((s) => !s.signedIn)) await capture(page, shot);
+    console.info(`Capturing ${SHOTS.length} screenshots from ${BASE_URL} into ${OUT_DIR}`);
+    for (const shot of SHOTS.filter((s) => !s.signedIn)) await captureOrSave(page, shot);
     await signIn(page);
-    for (const shot of SHOTS.filter((s) => s.signedIn)) await capture(page, shot);
+    for (const shot of SHOTS.filter((s) => s.signedIn)) await captureOrSave(page, shot);
   } finally {
     await browser.close();
   }

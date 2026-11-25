@@ -1,0 +1,60 @@
+# Production Catalog. From this folder: cp .env.example .env, fill it in, then
+#   docker compose up -d --build
+# Add HTTPS with Caddy: docker compose --profile https up -d --build
+name: catalog
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: catalog
+    volumes:
+      - catalog-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U catalog -d catalog"]
+      interval: 2s
+      retries: 30
+
+  # One-off job: applies database migrations, then exits. `web` waits for it.
+  migrate:
+    build: { context: .., target: tools }
+    environment:
+      DATABASE_URL: postgresql://catalog:${POSTGRES_PASSWORD}@db:5432/catalog
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build: { context: .., target: runtime }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://catalog:${POSTGRES_PASSWORD}@db:5432/catalog
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in deploy/.env}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-3000}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  catalog-db:
+  caddy-data:

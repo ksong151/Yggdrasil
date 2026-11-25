@@ -25,10 +25,12 @@ Current task: done. Alpha complete; all 15 tasks built and the §8 definition of
 ## What's real vs placeholder
 - Real: analyzers (owners from CODEOWNERS with line numbers + low-confidence manifest fallback; language/framework/dependencies from package.json, pyproject.toml, go.mod; Markdown docs), service discovery (monorepo packages become services), internal-dependency resolution across npm/PyPI/Go. All pure and contract-tested.
 - Real: Postgres schema + idempotent `pnpm seed`; catalog search/filters/pagination, service page, dependency graph with focus/depth, all reading only from Postgres; REST API with zod and 401/400/404/403.
-- Real: CI on pull requests (check, migrate, seed twice, build); Puppeteer screenshots (`pnpm screenshots`); `docs/alpha/RUN_LOCALLY.md`.
+- Real: CI on pull requests (check, migrate, seed twice, build, a Puppeteer smoke test, and the production Docker stack); Puppeteer screenshots (`pnpm screenshots`); `docs/alpha/RUN_LOCALLY.md`.
+- Real: service pages list files the analyzers couldn't read; public `/api/health`; startup configuration check.
+- Preview (not yet usable for real teams): production Docker image + `deploy/` Compose stack. Production has no sign-in until GitHub OAuth (spec 01).
 - Placeholder: all data is fixture data (`fixtures/orgs/acme`, fictional Acme Outfitters, `example.com` emails). No GitHub API, worker, or queue.
 - Login: dev-only credentials provider (`AUTH_DEV_MODE=1`, development/test only), plus GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set. GitHub sign-in is built and tested against mocks; a real login needs the OAuth app (Break prep).
-- Not built (post-alpha): GitHub App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, Playwright e2e.
+- Not built (post-alpha): GitHub App, live sync (`apps/worker`, `packages/github`), CI status facts, LLM summaries, the fuller e2e suite (spec 04).
 
 ## Needs human
 - Figma MCP (needs Figma connected in Karl's Claude account).
