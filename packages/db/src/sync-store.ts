@@ -46,7 +46,8 @@ export interface CiRunInput {
 export interface RepoCiRuns {
   repo: string;
   etag: string | null;
-  runs: CiRunInput[];
+  /** null: keep the stored runs and only set the ETag (runs couldn't be fetched). */
+  runs: CiRunInput[] | null;
 }
 
 export interface GitHubAccount {
@@ -155,6 +156,31 @@ async function loadSnapshots(orgId: string): Promise<StoredSnapshot[]> {
   }));
 }
 
+async function replaceRuns(
+  tx: Prisma.TransactionClient,
+  orgId: string,
+  repo: string,
+  runs: CiRunInput[],
+): Promise<void> {
+  await tx.ciRun.deleteMany({ where: { orgId, repo } });
+  await tx.ciRun.createMany({
+    data: runs.map((r) => ({
+      orgId,
+      repo,
+      workflowPath: r.path,
+      workflowName: r.name,
+      runId: r.id,
+      runNumber: r.runNumber,
+      status: r.status,
+      conclusion: r.conclusion,
+      event: r.event,
+      headSha: r.headSha,
+      url: r.url,
+      updatedAt: new Date(r.updatedAt),
+    })),
+  });
+}
+
 async function saveSync({ org, snapshots, rows, hash, ci }: SaveSyncInput) {
   return prisma.$transaction(
     async (tx) => {
@@ -181,23 +207,7 @@ async function saveSync({ org, snapshots, rows, hash, ci }: SaveSyncInput) {
       }
       // CI runs change without any file changing, so they're written outside the hash.
       for (const c of ci) {
-        await tx.ciRun.deleteMany({ where: { orgId: org.id, repo: c.repo } });
-        await tx.ciRun.createMany({
-          data: c.runs.map((r) => ({
-            orgId: org.id,
-            repo: c.repo,
-            workflowPath: r.path,
-            workflowName: r.name,
-            runId: r.id,
-            runNumber: r.runNumber,
-            status: r.status,
-            conclusion: r.conclusion,
-            event: r.event,
-            headSha: r.headSha,
-            url: r.url,
-            updatedAt: new Date(r.updatedAt),
-          })),
-        });
+        if (c.runs) await replaceRuns(tx, org.id, c.repo, c.runs);
         await tx.syncSnapshot.updateMany({
           where: { orgId: org.id, repo: c.repo },
           data: { ciEtag: c.etag },

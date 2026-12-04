@@ -71,7 +71,10 @@ export async function syncInstallation(
       snapshots.push({ ...snapshot, changed });
       const runs = await fetchCi(github, installationId, repo, snapshot, changed, prev);
       if (runs.kind === "fetched") ci.push(runs.update);
-      if (runs.kind === "unavailable") ciUnavailable++;
+      if (runs.kind === "unavailable") {
+        ciUnavailable++;
+        if (runs.update) ci.push(runs.update);
+      }
       inputs.push({
         metadata,
         files: toFiles(snapshot),
@@ -113,6 +116,6 @@ export async function syncInstallation(
     failed,
     services: rows.services.length,
     wroteRows,
-    ci: { updated: ci.length, unavailable: ciUnavailable },
+    ci: { updated: ci.filter((c) => c.runs !== null).length, unavailable: ciUnavailable },
   };
 }

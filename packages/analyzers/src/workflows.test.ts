@@ -372,6 +372,12 @@ describe("workflowsAnalyzer: monorepo mapping", () => {
 
   // Requirement 4's literal-prefix rule, directly.
   describe("coversRoot", () => {
+    it("treats a filter without globs as an exact path, never a partial folder name", () => {
+      expect(coversRoot(["packages/w"], "packages/web")).toBe(false);
+      expect(coversRoot(["packages/web"], "packages/web")).toBe(true);
+      expect(coversRoot(["packages/web/package.json"], "packages/web")).toBe(true);
+    });
+
     it("covers everything with no filters, and the repo root always", () => {
       expect(coversRoot([], "packages/web")).toBe(true);
       expect(coversRoot([], "")).toBe(true);

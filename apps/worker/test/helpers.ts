@@ -85,7 +85,7 @@ export class MemoryStore implements SyncStore {
       if (!snapshots.some((s) => s.repo === name)) runs.delete(name);
     for (const { changed, ...s } of snapshots) if (changed) stored.set(s.repo, structuredClone(s));
     for (const c of ci) {
-      runs.set(c.repo, structuredClone(c.runs));
+      if (c.runs) runs.set(c.repo, structuredClone(c.runs));
       const snapshot = stored.get(c.repo);
       if (snapshot) snapshot.ciEtag = c.etag;
     }

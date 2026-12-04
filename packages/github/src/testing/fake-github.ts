@@ -72,6 +72,8 @@ export class FakeGitHub {
   pageSize = 100;
   /** Repos (or "*" for all) whose Actions endpoints answer 403, as without Actions: Read. */
   readonly forbidActions = new Set<string>();
+  /** Repos whose Actions endpoints answer 500. */
+  readonly failActions = new Set<string>();
 
   private readonly runs = new Map<string, FakeRun[]>();
   private runCount = 0;
@@ -219,6 +221,7 @@ export class FakeGitHub {
       if (!repo) return json({ message: "Not Found" }, 404);
       if (this.forbidActions.has("*") || this.forbidActions.has(repo.name))
         return json({ message: "Resource not accessible by integration" }, 403);
+      if (this.failActions.has(repo.name)) return json({ message: "Server Error" }, 500);
       const branch = url.searchParams.get("branch");
       const perPage = Number(url.searchParams.get("per_page") ?? "30");
       const runs = (this.runs.get(repo.name) ?? [])

@@ -245,11 +245,14 @@ Newest last. Each entry: context, decision, alternatives considered.
   `paths` filter (literal-prefix match against the service root; no filter means
   every service). Runs are fetched only by the sync: one conditional
   `GET /actions/runs?branch=<default>&per_page=100` per repo that has workflow
-  files, keeping the highest `run_number` per workflow file. They go into a
+  files, keeping the highest `run_number` per workflow file and ignoring
+  pull-request runs (GitHub's `branch=` also matches a PR from a branch named
+  `main`). They go into a
   `CiRun` table written in the same `saveSync` transaction but not included in the
   rows hash, so a new run is stored without rewriting the catalog. A 403 (the App
   lacks Actions: Read) becomes a warning and keeps the stored runs. When a repo's
-  files changed, the runs ETag is skipped so runs of deleted workflows are dropped.
+  files changed, the runs ETag is skipped (or cleared, if the runs couldn't be
+  fetched) so runs of deleted workflows are dropped.
   Run URLs are stored only if they're `https://`.
 - **Alternatives**: one request per workflow (`/workflows/{id}/runs`; an extra
   call per workflow and a workflow-id lookup); the check-runs API on the head

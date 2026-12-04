@@ -15,17 +15,27 @@ export type CiOutcome =
   | { kind: "fetched"; update: RepoCiRuns }
   /** 304, or no workflows now and none before: keep what's stored. */
   | { kind: "unchanged" }
-  /** 403 or another error: keep what's stored and warn. */
-  | { kind: "unavailable"; warning: AnalyzerWarning };
+  /**
+   * 403 or another error: keep the stored runs and warn. `update` (runs: null)
+   * clears the ETag when the files changed, so the next sync re-filters the runs.
+   */
+  | { kind: "unavailable"; warning: AnalyzerWarning; update: RepoCiRuns | null };
 
-/** The run with the highest run_number for each workflow file in `paths`, by path. */
+/**
+ * `branch=` matches a run's head branch, so a pull request *from* a branch named
+ * like the default branch (e.g. a fork's main) still shows up; those runs say
+ * nothing about the default branch itself.
+ */
+const PULL_REQUEST_EVENTS = new Set(["pull_request", "pull_request_target"]);
+
+/** The non-PR run with the highest run_number for each workflow file in `paths`, by path. */
 export function latestRuns(
   runs: readonly WorkflowRun[],
   paths: ReadonlySet<string>,
 ): WorkflowRun[] {
   const latest = new Map<string, WorkflowRun>();
   for (const run of runs) {
-    if (!paths.has(run.path)) continue;
+    if (!paths.has(run.path) || PULL_REQUEST_EVENTS.has(run.event)) continue;
     const seen = latest.get(run.path);
     if (!seen || run.runNumber > seen.runNumber) latest.set(run.path, run);
   }
@@ -63,6 +73,10 @@ export async function fetchCi(
       err instanceof GitHubError && err.status === 403
         ? ACTIONS_PERMISSION_WARNING
         : `couldn't fetch CI runs: ${err instanceof Error ? err.message : String(err)}`;
-    return { kind: "unavailable", warning: { source: { repo: repo.name, path: "" }, message } };
+    return {
+      kind: "unavailable",
+      warning: { source: { repo: repo.name, path: "" }, message },
+      update: filesChanged ? { repo: repo.name, etag: null, runs: null } : null,
+    };
   }
 }

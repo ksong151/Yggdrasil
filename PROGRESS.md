@@ -3,7 +3,7 @@ Last updated: 2026-12-04
 
 ## Status
 Current task: CI status from GitHub Actions (spec 05), built and tested against a fake GitHub; in review.
-`pnpm check`: passing (375 tests). `pnpm test:db`: passing (6 Postgres integration tests).
+`pnpm check`: passing (379 tests). `pnpm test:db`: passing (6 Postgres integration tests).
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo

@@ -198,6 +198,32 @@ describe("sync into Postgres, CI runs (spec 05)", () => {
       "inventory-service": null,
     });
 
+    // A new run with no file change: rows replaced in place, ETag moved on.
+    const etagOf = async () =>
+      (
+        await prisma.syncSnapshot.findUniqueOrThrow({
+          where: { orgId_repo: { orgId, repo: "storefront" } },
+        })
+      ).ciEtag;
+    const firstEtag = await etagOf();
+    env.fake.addRun("storefront", {
+      path: ".github/workflows/checkout-api.yml",
+      name: "Checkout API",
+    });
+    const second = await sync();
+    expect(second).toMatchObject({ wroteRows: false, ci: { updated: 1 } });
+    const latest = () =>
+      prisma.ciRun.findMany({ where: { orgId }, select: { runNumber: true, conclusion: true } });
+    expect(await latest()).toEqual([{ runNumber: 3, conclusion: "success" }]);
+    const secondEtag = await etagOf();
+    expect(secondEtag).not.toBe(firstEtag);
+
+    // Nothing new: a 304 keeps the rows and the ETag.
+    const third = await sync();
+    expect(third.ci.updated).toBe(0);
+    expect(await latest()).toEqual([{ runNumber: 3, conclusion: "success" }]);
+    expect(await etagOf()).toBe(secondEtag);
+
     env.fake.removeRepo("storefront");
     await sync();
     expect(await prisma.ciRun.count({ where: { orgId } })).toBe(0);

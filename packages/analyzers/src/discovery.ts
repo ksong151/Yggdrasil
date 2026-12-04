@@ -31,7 +31,7 @@ function workspaceGlobs(repo: RepoSnapshot): { globs: string[]; warnings: Analyz
   const pnpm = repo.files[pnpmPath];
   if (pnpm !== undefined) {
     try {
-      const doc: unknown = YAML.parse(pnpm);
+      const doc: unknown = YAML.parse(pnpm, { logLevel: "error" });
       const pkgs = (doc as { packages?: unknown } | null)?.packages;
       if (Array.isArray(pkgs))
         globs.push(...pkgs.filter((p): p is string => typeof p === "string"));

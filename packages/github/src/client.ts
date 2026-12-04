@@ -94,20 +94,27 @@ function httpsUrl(value: unknown): string | null {
 }
 
 function toWorkflowRun(r: Record<string, unknown>): WorkflowRun | null {
-  if (typeof r.id !== "number" || typeof r.path !== "string" || typeof r.run_number !== "number")
+  const updated = Date.parse(str(r.updated_at));
+  // A run without these can't be shown truthfully, so it's dropped rather than guessed.
+  if (
+    typeof r.id !== "number" ||
+    typeof r.path !== "string" ||
+    typeof r.run_number !== "number" ||
+    typeof r.status !== "string" ||
+    !Number.isFinite(updated)
+  )
     return null;
-  const updated = Date.parse(str(r.updated_at) || str(r.created_at));
   return {
     id: String(r.id),
     name: str(r.name) || r.path,
     path: r.path.split("@")[0] ?? r.path,
     runNumber: r.run_number,
-    status: str(r.status) || "completed",
+    status: r.status,
     conclusion: typeof r.conclusion === "string" ? r.conclusion : null,
     event: str(r.event),
     headSha: str(r.head_sha),
     url: httpsUrl(r.html_url),
-    updatedAt: new Date(Number.isFinite(updated) ? updated : 0).toISOString(),
+    updatedAt: new Date(updated).toISOString(),
   };
 }
 
@@ -256,7 +263,8 @@ export class GitHubApp {
   }
 
   /**
-   * The 100 most recent runs on `branch` (newest first), or `{ notModified: true }`
+   * The 100 most recent runs whose head branch is `branch` (newest first; this can
+   * include pull requests *from* a branch of that name), or `{ notModified: true }`
    * if `etag` still matches. Throws GitHubError 403 when the App lacks Actions: Read.
    */
   async listWorkflowRuns(

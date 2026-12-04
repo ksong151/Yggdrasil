@@ -62,15 +62,19 @@ they also have to work out which of several workflows covers their package.
    must become 2 so repos synced under version 1 are refetched in full.
 6. During sync, for every repo with at least one workflow file, the worker must
    call `GET /repos/{owner}/{repo}/actions/runs?branch=<default>&exclude_pull_requests=true&per_page=100`
-   with the ETag from the previous sync, and keep, per workflow file present in
-   the repo, the run with the highest `run_number`.
+   with the ETag from the previous sync (none when the repo's files changed, so runs
+   are re-filtered against the current workflow files), and keep, per workflow file
+   present in the repo, the run with the highest `run_number`, ignoring
+   `pull_request`/`pull_request_target` runs (`branch=` matches a PR *from* a branch
+   of that name).
 7. A 304 must leave the stored runs untouched; a 200 must replace that repo's
    stored runs; a repo with no workflow files must have no stored runs and
    must make no runs request.
 8. A 403 must add the warning "CI status unavailable: the GitHub App needs the
    Actions: Read permission" to that repo and keep its previously stored runs;
    any other runs error must add "couldn't fetch CI runs: <error>" and keep them too.
-   Neither may fail the sync.
+   Neither may fail the sync. If the repo's files changed in the same sync, the
+   stored ETag must be cleared so the next sync re-filters the runs.
 9. Runs must be stored in `CiRun` (org, repo, workflow path, workflow name, run id,
    run number, status, conclusion, event, head sha, html url, updated time),
    written inside `saveSync`'s transaction, and removed with their repo.

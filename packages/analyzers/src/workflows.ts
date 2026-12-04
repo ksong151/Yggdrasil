@@ -41,7 +41,9 @@ export function coversRoot(filters: readonly string[], root: string): boolean {
   const dir = `${root}/`;
   return positive.some((filter) => {
     const glob = filter.search(/[*?[+]/);
-    const literal = glob === -1 ? filter : filter.slice(0, glob);
+    // No glob: an exact path, which is in the service only if it is the folder or under it.
+    if (glob === -1) return filter === root || filter.startsWith(dir);
+    const literal = filter.slice(0, glob);
     return dir.startsWith(literal) || literal.startsWith(dir);
   });
 }
@@ -55,7 +57,8 @@ export function workflowsAnalyzer(input: RepoFiles): AnalyzerResult {
     const warn = (message: string) => warnings.push({ source: { repo, path }, message });
     let doc: unknown;
     try {
-      doc = YAML.parse(files[path] ?? "");
+      // logLevel "error": yaml would otherwise print warnings (a side effect).
+      doc = YAML.parse(files[path] ?? "", { logLevel: "error" });
     } catch (err) {
       warn(`invalid YAML: ${(err as Error).message.split("\n")[0]}`);
       continue;

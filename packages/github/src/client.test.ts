@@ -163,6 +163,17 @@ describe("nextLink", () => {
 
 // Spec 05, "GitHub client and fake": recent default-branch runs for CI status.
 describe("GitHubApp.listWorkflowRuns", () => {
+  it("drops runs without a status or an updated time instead of guessing them", async () => {
+    const ctx = setup([
+      repo("api", { ".github/workflows/ci.yml": "on: push\njobs:\n  t:\n    runs-on: x\n" }),
+    ]);
+    ctx.fake.addRun("api", { path: ".github/workflows/ci.yml", updated_at: undefined });
+    ctx.fake.addRun("api", { path: ".github/workflows/ci.yml", status: undefined });
+    const kept = ctx.fake.addRun("api", { path: ".github/workflows/ci.yml" });
+    const result = await ctx.app.listWorkflowRuns("7", { owner: "acme", name: "api" }, "main");
+    expect(result.notModified ? [] : result.runs.map((r) => r.id)).toEqual([String(kept.id)]);
+  });
+
   const api = { owner: "acme", name: "api" };
   const workflowRepo = () =>
     repo("api", {
@@ -240,7 +251,7 @@ describe("GitHubApp.listWorkflowRuns", () => {
 
   // AC: listWorkflowRuns sends branch, exclude_pull_requests=true, per_page=100, returns
   // parsed runs with an ETag, and returns { notModified: true } when the ETag matches.
-  it("asks for the branch's 100 latest non-PR runs with an installation token", async () => {
+  it("asks for the branch's 100 latest runs with an installation token", async () => {
     const { app, fake } = withRuns();
     await app.listWorkflowRuns("7", api, "main");
     const calls = fake.requestsTo("/repos/acme/api/actions/runs");

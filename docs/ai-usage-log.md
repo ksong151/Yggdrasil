@@ -228,3 +228,10 @@ Entry format:
 - Outcome: worked first try. The subagent's 78 tests passed against code it hadn't seen. Mutation-checked 11 changes (path-filter prefix rule, negations, push vs pull_request filters, the ETag skip after file changes, latest-run selection, 403 handling, failure conclusions, the https-only URL check, the repo join, the catalog badge, runs cleanup on repo removal); each made a test fail.
 - Human intervention: Karl is adding the Actions: Read permission to the App; real runs are checked on his Mac.
 - Notable: Briefly stashed working-tree changes to compare type errors against `main` while the subagent was editing test files, which could have clobbered its edits. Nothing was lost, but this was a real race. Parallel agents on one working tree need separate files or worktrees.
+
+### 2026-12-04 — Reviewer subagent on CI status, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 1 must fix, 4 should fix, 5 nits. The must fix: GitHub's `branch=` filter matches a run's head branch, so a pull request *from* a branch named `main` (a fork's main, say) could show as the default branch's status, and `exclude_pull_requests` doesn't remove those runs. The fake GitHub shared the same wrong assumption, so the tests couldn't catch it. Now pull-request runs are ignored. Also fixed: an error right after a workflow-file change left the old runs ETag behind; the non-403 error path and a runs-only update on Postgres are now tested; exact-path filters no longer match a partial folder name; runs missing a status or time are dropped; yaml warnings can't print from an analyzer.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The must fix was a wrong belief about GitHub's API, written identically into the code, the fake and the tests, so the green suite proved nothing about it. Each fix was mutation-checked. Declined splitting into stacked PRs again: one feature, commits already split by layer.
