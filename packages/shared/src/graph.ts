@@ -58,8 +58,9 @@ export function blastRadius(
     return x < y ? -1 : x > y ? 1 : a < b ? -1 : a > b ? 1 : 0;
   };
   const dependents = new Map<string, string[]>();
+  // Self-edges and cycles need no special case: `seen` already holds every reached service.
   for (const e of edges) {
-    if (e.from !== e.to) dependents.set(e.to, [...(dependents.get(e.to) ?? []), e.from]);
+    dependents.set(e.to, [...(dependents.get(e.to) ?? []), e.from]);
   }
   const seen = new Set([target]);
   const result: BlastRadiusEntry[] = [];

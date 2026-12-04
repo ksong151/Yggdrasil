@@ -9,6 +9,7 @@ import {
   getService,
   listServices,
   orgSyncStatus,
+  PAGE_SIZE,
   prisma,
   prismaSyncQueue,
   prismaSyncStore,
@@ -174,6 +175,11 @@ describe("read side on Postgres: blast radius and CI filter (spec 06)", () => {
     const none = await listServices(orgId, { page: 1, ci: "none" });
     expect(none.total).toBe(all.total - 2);
     expect(none.items.every((i) => i.ci === null)).toBe(true);
+    // Paging runs after the filter: page 1 is full up to PAGE_SIZE, page 2 holds the rest.
+    expect(none.items).toHaveLength(Math.min(none.total, PAGE_SIZE));
+    const page2 = await listServices(orgId, { page: 2, ci: "none" });
+    expect(page2).toMatchObject({ total: none.total, page: 2 });
+    expect(page2.items).toHaveLength(Math.max(0, none.total - PAGE_SIZE));
   });
 });
 
