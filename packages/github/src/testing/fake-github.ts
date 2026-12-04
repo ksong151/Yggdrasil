@@ -17,6 +17,21 @@ export interface FakeInstallation {
   repos: FakeRepo[];
 }
 
+/** A workflow run in GitHub's API shape (only the fields the sync reads). */
+export interface FakeRun {
+  id: number;
+  name: string;
+  path: string;
+  run_number: number;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  head_branch: string;
+  head_sha: string;
+  html_url: string;
+  updated_at: string;
+}
+
 export interface FakeRequest {
   method: string;
   path: string;
@@ -55,6 +70,11 @@ export class FakeGitHub {
   rateLimitReset = 0;
   /** Page size for /installation/repositories (to exercise pagination). */
   pageSize = 100;
+  /** Repos (or "*" for all) whose Actions endpoints answer 403, as without Actions: Read. */
+  readonly forbidActions = new Set<string>();
+
+  private readonly runs = new Map<string, FakeRun[]>();
+  private runCount = 0;
 
   private readonly tokens = new Map<string, number>();
   private tokenCount = 0;
@@ -78,6 +98,30 @@ export class FakeGitHub {
     if (!repo) throw new Error(`fake: no repo ${repoName}`);
     if (content === null) delete repo.files[path];
     else repo.files[path] = content;
+  }
+
+  /** Record a workflow run (newest last); defaults to a successful push run on the default branch. */
+  addRun(repoName: string, run: Partial<FakeRun> & { path: string }): FakeRun {
+    const repo = this.opts.installations.flatMap((i) => i.repos).find((r) => r.name === repoName);
+    if (!repo) throw new Error(`fake: no repo ${repoName}`);
+    const list = this.runs.get(repoName) ?? [];
+    const id = 9_000_000_000 + ++this.runCount;
+    const full: FakeRun = {
+      id,
+      name: run.path.split("/").pop() ?? run.path,
+      run_number: list.filter((r) => r.path === run.path).length + 1,
+      status: "completed",
+      conclusion: "success",
+      event: "push",
+      head_branch: repo.defaultBranch,
+      head_sha: sha1(`run ${id}`),
+      html_url: `https://github.com/${repoName}/actions/runs/${id}`,
+      updated_at: new Date(Date.UTC(2026, 11, 1, 0, this.runCount)).toISOString(),
+      ...run,
+    };
+    list.push(full);
+    this.runs.set(repoName, list);
+    return full;
   }
 
   /** Take a repo away from its installation (e.g. the App's access was narrowed). */
@@ -164,6 +208,27 @@ export class FakeGitHub {
         200,
         headers,
       );
+    }
+
+    const runsMatch = /^\/repos\/([^/]+)\/([^/]+)\/actions\/runs$/.exec(path);
+    if (runsMatch) {
+      const repo =
+        runsMatch[1] === inst.account.login
+          ? inst.repos.find((r) => r.name === decodeURIComponent(runsMatch[2] ?? ""))
+          : undefined;
+      if (!repo) return json({ message: "Not Found" }, 404);
+      if (this.forbidActions.has("*") || this.forbidActions.has(repo.name))
+        return json({ message: "Resource not accessible by integration" }, 403);
+      const branch = url.searchParams.get("branch");
+      const perPage = Number(url.searchParams.get("per_page") ?? "30");
+      const runs = (this.runs.get(repo.name) ?? [])
+        .filter((r) => !branch || r.head_branch === branch)
+        .reverse()
+        .slice(0, perPage);
+      const body = { total_count: runs.length, workflow_runs: runs };
+      const etag = `"${sha1(JSON.stringify(body))}"`;
+      if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304 });
+      return json(body, 200, { etag });
     }
 
     const m = /^\/repos\/([^/]+)\/([^/]+)\/git\/(trees|blobs)\/(.+)$/.exec(path);
