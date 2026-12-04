@@ -142,6 +142,23 @@ jobs:
           curl -sf --max-time 5 http://localhost:3000/api/health
           test "$(docker compose exec -T web id -u)" != "0"
           docker compose run --rm migrate pnpm seed
+      - name: Check the GitHub sync worker (profile "github")
+        working-directory: deploy
+        run: |
+          # A throwaway key: the worker must start, read it as a non-root user and
+          # keep running even though GitHub rejects the fake App id.
+          openssl genrsa -out "$RUNNER_TEMP/throwaway.pem" 2048
+          chmod 644 "$RUNNER_TEMP/throwaway.pem"
+          export GITHUB_APP_PRIVATE_KEY_FILE="$RUNNER_TEMP/throwaway.pem"
+          if docker compose --profile github run --rm --no-deps -e GITHUB_APP_ID= worker > worker.log 2>&1; then
+            echo "worker started without GITHUB_APP_ID"; exit 1
+          fi
+          grep -q "GITHUB_APP_ID" worker.log
+          GITHUB_APP_ID=1 docker compose --profile github up -d --build worker
+          sleep 15
+          test "$(docker compose --profile github ps worker --format '{{.State}}')" = running
+          test "$(docker compose --profile github exec -T worker id -u)" != "0"
+          ! docker compose --profile github logs worker | grep -q "Can't read GITHUB_APP_PRIVATE_KEY_PATH"
       - name: Check the image refuses bad config and holds no .env
         working-directory: deploy
         run: |
@@ -154,8 +171,8 @@ jobs:
       - name: Show stack logs
         if: failure()
         working-directory: deploy
-        run: docker compose ps -a && docker compose logs --tail 200
+        run: docker compose --profile github ps -a && docker compose --profile github logs --tail 200
       - name: Tear down
         if: always()
         working-directory: deploy
-        run: docker compose down -v
+        run: docker compose --profile github down -v
