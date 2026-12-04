@@ -213,3 +213,23 @@ Newest last. Each entry: context, decision, alternatives considered.
 - **Alternatives**: match by email or org login (takeover risks above); store the
   GitHub token to refresh memberships later (a long-lived secret in every
   session); 30-day sessions (removed members keep access for a month).
+
+## 15. GitHub sync: Postgres queue, stored snapshots, fetch only what analyzers read
+
+- **Date**: 2026-12-04
+- **Context**: Spec 02 needs a sync worker that is cheap on rate limits, works
+  without inbound network access, and writes exactly what `pnpm seed` writes.
+- **Decision**: Sync jobs live in a `SyncJob` table claimed with
+  `FOR UPDATE SKIP LOCKED` (no pg-boss, no Redis). Each repo's analyzer-relevant
+  files are stored in `SyncSnapshot` with the tree's ETag, so an unchanged repo
+  costs one conditional request (a 304, which GitHub doesn't count) and blobs are
+  only downloaded when their sha changes. Which files are relevant is decided by
+  `fileNeed` in `packages/analyzers`, next to the analyzers, and a test proves
+  analyzing only those files gives the same result for every fixture. Source files
+  are kept as paths only (the language count needs no contents). A hash of the
+  written rows is stored on `Org`; an unchanged sync writes no catalog rows at all.
+  A repo that fails keeps its last snapshot and gets a warning. Orgs are created
+  from the installation's account, matched by numeric id (decision 14).
+- **Alternatives**: pg-boss (another dependency and schema for one job type);
+  re-downloading every file each poll (rate limits); a scheduled CI job instead of
+  a worker (needs the database reachable from GitHub).

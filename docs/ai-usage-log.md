@@ -206,3 +206,10 @@ Entry format:
 - Outcome: worked first try
 - Human intervention: Karl asked for the merges; agents don't merge on their own.
 - Notable: Checked that the two new migrations from different branches apply in order to a fresh database with no schema drift, before relying on CI for it.
+
+### 2026-12-04 — GitHub sync worker (spec 02)
+- Tool: Claude Code cloud session
+- What it did: Built `packages/github`, `apps/worker`, the sync and webhook routes, and the queue/snapshot tables, all against an in-process fake GitHub that checks JWT signatures and installation tokens. Added `fileNeed` next to the analyzers with a test that analyzing only the fetched files equals analyzing everything. Ran the real `pnpm sync` CLI against the fake served over HTTP, using the test org's real ids, to check the org mapping.
+- Outcome: worked first try, then mutation-checked: removing blob reuse or the failed-repo fallback each made a test fail, so the green run wasn't vacuous.
+- Human intervention: Karl created the test org and GitHub App and sent the (non-secret) installation and org ids. The private key never left his machine, which is why the real-org run is his step.
+- Notable: The new container's git identity defaulted to "Claude"; caught on the first local commit and amended before anything was pushed. Also caught a mutation experiment I'd left in an untracked file (`git checkout` can't restore untracked files) before committing.
