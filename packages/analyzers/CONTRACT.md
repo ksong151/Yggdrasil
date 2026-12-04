@@ -13,7 +13,7 @@ interface RepoFiles {
 }
 
 interface AnalyzerResult {
-  facts: Fact[]; // owner | language | framework | package | dependency | doc
+  facts: Fact[]; // owner | language | framework | package | dependency | doc | workflow
   warnings: AnalyzerWarning[]; // { message, source } for malformed or ambiguous input
 }
 ```
@@ -51,7 +51,7 @@ run `pnpm check`.
   different times, and the file keys in reverse order on the second run.
   The test fails on any throw, any trapped call (even if caught), differing
   output, or a fact citing a path that isn't in `files` or is outside `root`
-  (repo-level CODEOWNERS excepted). Self-tests prove each check fires.
+  (repo-level CODEOWNERS and `.github/workflows/*` files excepted). Self-tests prove each check fires.
 - ESLint forbids `fs`, `http(s)`, `child_process`, Prisma, `fetch`,
   `Math.random`, `Date.now`, `new Date()` and `process.env` in
   `packages/analyzers/src/`. The fixture loader lives in `loader/`, outside it.

@@ -58,14 +58,16 @@ describe("analyzeOrg on the acme fixtures", () => {
     expect(org.warnings).toEqual([]);
   });
 
-  it("scopes monorepo package facts to the package folder", () => {
+  it("scopes monorepo package facts to the package folder (repo-level files aside)", () => {
     const checkout = byId.get("checkout-api");
     const owners = checkout?.facts
       .filter((f) => f.kind === "owner")
       .map((f) => f.kind === "owner" && f.handle);
     expect(owners).toEqual(["@acme/payments", "@mrossi-example"]);
     for (const f of checkout?.facts ?? []) {
-      if (f.kind !== "owner") expect(f.source.path.startsWith("packages/checkout-api/")).toBe(true);
+      // CODEOWNERS and workflow files are repo-level; everything else is the package's own.
+      if (f.kind !== "owner" && f.kind !== "workflow")
+        expect(f.source.path.startsWith("packages/checkout-api/")).toBe(true);
     }
   });
 

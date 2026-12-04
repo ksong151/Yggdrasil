@@ -1,0 +1,5 @@
+name: Invalid
+on: [push
+jobs:
+  build:
+    runs-on: ubuntu-latest

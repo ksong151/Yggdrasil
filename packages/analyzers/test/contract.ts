@@ -3,9 +3,11 @@ import { vi } from "vitest";
 import type { Analyzer, AnalyzerResult, RepoFiles } from "@catalog/shared";
 import { CODEOWNERS_PATHS } from "../src/owners";
 import { isUnder } from "../src/paths";
+import { isWorkflowPath } from "../src/workflows";
 
 /** Repo-level files any service's facts may cite, outside its root. */
-export const REPO_LEVEL_FILES = CODEOWNERS_PATHS;
+export const isRepoLevelFile = (path: string): boolean =>
+  CODEOWNERS_PATHS.includes(path) || isWorkflowPath(path);
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object") {
@@ -63,7 +65,7 @@ export function contractViolations(analyzer: Analyzer, input: RepoFiles): string
     const where = `${fact.kind} fact citing ${fact.source.repo}:${fact.source.path}`;
     if (fact.source.repo !== input.repo) violations.push(`${where}: wrong repo`);
     if (!paths.has(fact.source.path)) violations.push(`${where}: path not in files`);
-    else if (!isUnder(input.root, fact.source.path) && !REPO_LEVEL_FILES.includes(fact.source.path))
+    else if (!isUnder(input.root, fact.source.path) && !isRepoLevelFile(fact.source.path))
       violations.push(`${where}: outside root "${input.root}"`);
   }
   for (const w of first.result.warnings) {

@@ -9,3 +9,4 @@ export {
   type InternalEdge,
 } from "./resolve";
 export { FILE_RULES_VERSION, fileNeed, type FileNeed } from "./relevant";
+export { coversRoot, isWorkflowPath } from "./workflows";

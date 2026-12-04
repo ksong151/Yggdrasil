@@ -15,14 +15,14 @@ const inputs: RepoFiles[] = repos.flatMap((r) => {
 });
 
 describe("fixtures", () => {
-  it("loads all 13 acme repos and 3 edge-case repos", () => {
-    expect(repos.map((r) => r.metadata.name)).toHaveLength(16);
+  it("loads all 13 acme repos and 4 edge-case repos", () => {
+    expect(repos.map((r) => r.metadata.name)).toHaveLength(17);
   });
 });
 
 describe("registry", () => {
-  it("registers the alpha analyzers", () => {
-    expect(Object.keys(analyzers).sort()).toEqual(["docs", "owners", "stack"]);
+  it("registers every analyzer", () => {
+    expect(Object.keys(analyzers).sort()).toEqual(["docs", "owners", "stack", "workflows"]);
   });
 });
 

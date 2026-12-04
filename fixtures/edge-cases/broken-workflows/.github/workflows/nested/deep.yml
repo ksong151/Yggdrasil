@@ -1,0 +1,5 @@
+name: Ignored (GitHub only reads the top folder)
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
