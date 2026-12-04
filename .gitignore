@@ -13,3 +13,6 @@ apps/web/next-env.d.ts
 # Local runs of the CI smoke test
 smoke-screenshots/
 dev.log
+# Private keys (the GitHub App key; deploy/github-app.pem is the Compose default)
+*.pem
+*.key

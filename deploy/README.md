@@ -77,7 +77,8 @@ GITHUB_APP_PRIVATE_KEY_FILE=/path/outside/repo/github-app.pem
 The callback URL is `<AUTH_URL>/api/auth/callback/github`. The key file is
 mounted into the worker as a Compose secret (never an environment value or part
 of the image). The worker runs as uid 1000, so the file must be readable by it,
-e.g. `sudo chown 1000 github-app.pem && chmod 400 github-app.pem`. Then:
+e.g. `sudo chown 1000:1000 github-app.pem && sudo chmod 400 github-app.pem`.
+Keep it out of git; `*.pem` is in `.gitignore` and `.dockerignore`. Then:
 
 ```bash
 docker compose --profile github up -d --build --wait
