@@ -90,7 +90,10 @@ page shows an error or empty state.
 ## Sync a real GitHub org
 
 Needs a GitHub App installed on the org (Contents: read, Metadata: read,
-Organization members: read). Add to `.env`, which is gitignored:
+Organization members: read, and Actions: read for CI status). If you add a
+permission after installing, accept it on the org (Settings → GitHub Apps →
+Configure); until then each service with workflows shows "CI status
+unavailable" and everything else still syncs. Add to `.env`, which is gitignored:
 
 ```
 GITHUB_APP_ID=<App ID from the App's settings page>
@@ -110,11 +113,17 @@ secret) with the callback URL `http://localhost:3000/api/auth/callback/github`.
 pnpm sync
 ```
 
-It prints one line per org, e.g. `synced my-org: 13 repos (0 unchanged), 15 services`.
+It prints one line per org, e.g. `synced my-org: 13 repos (0 unchanged), 15 services, CI runs updated in 4 repos`.
 Run it again and every repo shows as unchanged (GitHub answered 304, no rate
 limit spent). Then `pnpm dev`, sign in with GitHub as a member of that org,
 and it appears next to the fixture org. If the org's name is already taken by
 another catalog org (e.g. `acme`), it gets `<name>-<GitHub org id>`.
+
+CI status: a service page's "CI" section lists the GitHub Actions workflows that
+run for it with the latest default-branch run, and catalog rows show a
+"CI passing/failing/running" badge. The fixture org has workflows but no runs, so
+it shows "No runs synced". A new run is picked up by the next sync even when no
+file changed.
 
 To keep it current, run `pnpm worker` instead: it syncs every 10 minutes and
 runs syncs queued by `POST /api/orgs/<org>/sync`. Stop it with Ctrl-C.

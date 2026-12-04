@@ -1,6 +1,6 @@
 # 05 — CI status from GitHub Actions
 
-Status: accepted
+Status: implemented (fake GitHub in CI; real-org run on Karl's machine)
 Owner: Karl
 
 ## Problem

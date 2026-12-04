@@ -233,3 +233,28 @@ Newest last. Each entry: context, decision, alternatives considered.
 - **Alternatives**: pg-boss (another dependency and schema for one job type);
   re-downloading every file each poll (rate limits); a scheduled CI job instead of
   a worker (needs the database reachable from GitHub).
+
+## 16. CI status: workflows from files, runs from one request per repo, outside the rows hash
+
+- **Date**: 2026-12-04
+- **Context**: Spec 05 adds CI status from GitHub Actions. Which workflows exist is
+  in repo files; whether they pass is live state that changes without any file
+  changing. Monorepos have several workflows, each for some packages.
+- **Decision**: A pure `workflows` analyzer turns `.github/workflows/*.yml` into
+  `workflow` facts and decides which services each covers from the `push` trigger's
+  `paths` filter (literal-prefix match against the service root; no filter means
+  every service). Runs are fetched only by the sync: one conditional
+  `GET /actions/runs?branch=<default>&per_page=100` per repo that has workflow
+  files, keeping the highest `run_number` per workflow file. They go into a
+  `CiRun` table written in the same `saveSync` transaction but not included in the
+  rows hash, so a new run is stored without rewriting the catalog. A 403 (the App
+  lacks Actions: Read) becomes a warning and keeps the stored runs. When a repo's
+  files changed, the runs ETag is skipped so runs of deleted workflows are dropped.
+  Run URLs are stored only if they're `https://`.
+- **Alternatives**: one request per workflow (`/workflows/{id}/runs`; an extra
+  call per workflow and a workflow-id lookup); the check-runs API on the head
+  commit (covers non-Actions CI too, but misses scheduled runs and needs a commit
+  sha per repo); putting runs in the rows hash (every new run would rewrite every
+  row); matching paths filters with a full glob engine (the literal prefix is
+  enough to say which package folder a filter points into, and errs towards
+  showing a workflow).
