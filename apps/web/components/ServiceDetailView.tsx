@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ServiceDetail } from "@catalog/shared";
-import { CiStatePill, formatRunTime } from "./CiStatus";
+import { formatUtc } from "../lib/format";
+import { CiStatePill } from "./CiStatus";
 import { SourceRef } from "./SourceRef";
 
 const OWNER_TYPE: Record<string, string> = {
@@ -150,7 +151,7 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
           )}
         </Section>
 
-        <Section title={`Used by (${service.dependents.length})`}>
+        <Section title={`Used by (${service.dependents.length})`} id="used-by">
           {service.dependents.length === 0 ? (
             <p className="text-sm text-slate-500">No other service depends on this one.</p>
           ) : (
@@ -170,6 +171,45 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
           )}
         </Section>
       </div>
+
+      <Section title={`Blast radius (${service.blastRadius.length})`} id="blast-radius">
+        {service.blastRadius.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No other service depends on this one, directly or indirectly.
+          </p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-slate-600">
+              If {service.name} breaks, these services depend on it, directly or through other
+              services.{" "}
+              <Link
+                href={`/orgs/${service.orgId}/graph?focus=${encodeURIComponent(service.id)}&depth=${Math.min(
+                  5,
+                  Math.max(...service.blastRadius.map((b) => b.depth)),
+                )}`}
+                className="text-emerald-800 hover:underline"
+              >
+                Show in dependency graph
+              </Link>
+            </p>
+            <ul className="columns-1 gap-6 space-y-1.5 sm:columns-2">
+              {service.blastRadius.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <Link
+                    href={`/services/${b.id}`}
+                    className="font-medium text-emerald-800 hover:underline"
+                  >
+                    {b.name}
+                  </Link>
+                  <span className="text-xs text-slate-500">
+                    {b.via ? `${b.depth} hops via ${b.via.name}` : "direct"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Section>
 
       <Section title={`CI (${service.ci.length})`} id="ci">
         {service.ci.length === 0 ? (
@@ -199,7 +239,7 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
                       )}
                       <span className="text-xs text-slate-500">
                         <span className="font-mono">{w.run.headSha.slice(0, 7)}</span> ·{" "}
-                        {formatRunTime(w.run.updatedAt)}
+                        {formatUtc(w.run.updatedAt)}
                       </span>
                     </>
                   ) : (

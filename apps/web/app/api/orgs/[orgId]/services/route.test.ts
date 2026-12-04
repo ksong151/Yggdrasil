@@ -64,4 +64,13 @@ describe("GET /api/orgs/:orgId/services", () => {
       page: 1,
     });
   });
+
+  it("passes a CI status filter through, and rejects an unknown one with 400", async () => {
+    db.listServices.mockResolvedValue(list);
+    const ok = await GET(req("/api/orgs/acme/services?ci=failing"), params({ orgId: "acme" }));
+    expect(ok.status).toBe(200);
+    expect(db.listServices).toHaveBeenCalledWith("acme", { ci: "failing", page: 1 });
+    const bad = await GET(req("/api/orgs/acme/services?ci=green"), params({ orgId: "acme" }));
+    expect(bad.status).toBe(400);
+  });
 });

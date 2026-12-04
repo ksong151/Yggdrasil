@@ -26,7 +26,8 @@ describe("ServiceDetailView", () => {
     expect(screen.getByRole("link", { name: "node-common" }).getAttribute("href")).toBe(
       "/services/acme.node-common",
     );
-    expect(screen.getByRole("link", { name: "storefront-web" }).getAttribute("href")).toBe(
+    const usedBy = screen.getByRole("region", { name: "Used by (1)" });
+    expect(within(usedBy).getByRole("link", { name: "storefront-web" }).getAttribute("href")).toBe(
       "/services/acme.storefront-web",
     );
     expect(screen.queryByRole("link", { name: "express" })).toBeNull();
@@ -134,5 +135,54 @@ describe("ServiceDetailView CI", () => {
     render(<ServiceDetailView service={{ ...checkoutApi, ci: [] }} />);
     const ci = screen.getByRole("region", { name: "CI (0)" });
     expect(within(ci).getByText("No GitHub Actions workflows run for this service.")).toBeTruthy();
+  });
+});
+
+describe("ServiceDetailView blast radius (spec 06)", () => {
+  const nodeCommon = {
+    ...checkoutApi,
+    id: "acme.node-common",
+    name: "node-common",
+    blastRadius: [
+      { id: "acme.checkout-api", name: "checkout-api", depth: 1, via: null },
+      {
+        id: "acme.storefront-web",
+        name: "storefront-web",
+        depth: 2,
+        via: { id: "acme.checkout-api", name: "checkout-api" },
+      },
+    ],
+  };
+
+  it("lists direct and indirect dependents and links the focused graph", () => {
+    render(<ServiceDetailView service={nodeCommon} />);
+    const box = screen.getByRole("region", { name: "Blast radius (2)" });
+    expect(within(box).getByText("direct")).toBeTruthy();
+    expect(within(box).getByText("2 hops via checkout-api")).toBeTruthy();
+    expect(within(box).getByRole("link", { name: "storefront-web" }).getAttribute("href")).toBe(
+      "/services/acme.storefront-web",
+    );
+    expect(
+      within(box).getByRole("link", { name: "Show in dependency graph" }).getAttribute("href"),
+    ).toBe("/orgs/acme/graph?focus=acme.node-common&depth=2");
+  });
+
+  it("caps the graph depth at 5", () => {
+    const deep = {
+      ...nodeCommon,
+      blastRadius: [{ id: "acme.far", name: "far", depth: 7, via: { id: "x", name: "x" } }],
+    };
+    render(<ServiceDetailView service={deep} />);
+    expect(
+      screen.getByRole("link", { name: "Show in dependency graph" }).getAttribute("href"),
+    ).toBe("/orgs/acme/graph?focus=acme.node-common&depth=5");
+  });
+
+  it("says so when nothing depends on the service", () => {
+    render(<ServiceDetailView service={{ ...checkoutApi, blastRadius: [] }} />);
+    const box = screen.getByRole("region", { name: "Blast radius (0)" });
+    expect(
+      within(box).getByText("No other service depends on this one, directly or indirectly."),
+    ).toBeTruthy();
   });
 });

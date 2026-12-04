@@ -12,6 +12,8 @@ export const ServicesQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   owner: z.string().trim().max(200).optional(),
   language: z.string().trim().max(50).optional(),
+  /** A CI badge, or "none" for services without one (spec 06). */
+  ci: z.enum(["passing", "failing", "running", "none"]).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 export type ServicesQuery = z.infer<typeof ServicesQuerySchema>;
@@ -98,6 +100,13 @@ export const ServiceDetailSchema = z.object({
     }),
   ),
   dependents: z.array(ServiceRefSchema.extend({ dependency: z.string(), source: SourceSchema })),
+  /** Every service that depends on this one, directly or through others (spec 06). */
+  blastRadius: z.array(
+    ServiceRefSchema.extend({
+      depth: z.number().int().positive(),
+      via: ServiceRefSchema.nullable(),
+    }),
+  ),
   docs: z.array(
     z.object({ title: z.string(), path: z.string(), excerpt: z.string(), source: SourceSchema }),
   ),

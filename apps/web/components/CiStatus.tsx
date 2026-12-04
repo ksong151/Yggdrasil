@@ -28,8 +28,3 @@ export function CiBadge({ badge }: { badge: "passing" | "failing" | "running" })
     </span>
   );
 }
-
-/** "2026-12-01 14:03 UTC": fixed format, so server and client render the same text. */
-export function formatRunTime(iso: string): string {
-  return `${iso.slice(0, 16).replace("T", " ")} UTC`;
-}
