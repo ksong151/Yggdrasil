@@ -243,3 +243,10 @@ Entry format:
 - Human intervention: Karl chose which gaps to build.
 - Notable: A dev server started after `pnpm build` reloaded the sign-in page in a loop until `.next` was cleared; only the local check was affected.
 
+
+### 2026-12-04 — Reviewer subagent on spec 06, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 1 must fix, 4 should fix, 4 nits. The must fix: the Compose secret's default path `deploy/github-app.pem` is inside the build context, and `.dockerignore`'s bare `*.pem` only matches at the context root, so the App's private key would have been copied into the tools image (and nothing in `.gitignore` kept it out of git). Fixed with `**/*.pem` (and `.key`, `.crt`), `*.pem`/`*.key` in `.gitignore`, and a CI check that the image holds no key file. Also fixed: the worker check in CI now asserts zero restarts and a "worker started" log line instead of the absence of an error, and builds the image in its own line; a 202 with an unexpected body no longer says "Couldn't reach the server"; the README's `chmod` needed `sudo` after the `chown`.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Confirmed the must fix rather than trusting it: a scratch `FROM scratch` build showed `*.pem` lets `deploy/github-app.pem` in and `**/*.pem` doesn't, and the real tools image built with a key at the default path holds none. Mutation-checked 15 changes to the new logic. Two survived: a self-edge filter in the blast radius was dead code (`seen` already covers it) and was removed; truncating a CI-filtered page went unnoticed, so the Postgres test now checks page sizes and page 2. The first pass at the Postgres mutations "killed" them only because `DATABASE_URL` wasn't set and every test failed; a mutation run has to check *why* the suite failed.

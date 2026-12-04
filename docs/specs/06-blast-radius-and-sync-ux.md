@@ -1,6 +1,6 @@
 # 06 — Blast radius, Sync now, CI filter, worker in Compose
 
-Status: accepted
+Status: implemented (Compose worker checked in CI with a throwaway key; real org on Karl's machine)
 Owner: Karl
 
 ## Problem

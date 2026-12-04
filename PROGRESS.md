@@ -3,7 +3,7 @@ Last updated: 2026-12-04
 
 ## Status
 Current task: blast radius, Sync now, CI filter and the worker in Compose (spec 06); in review.
-`pnpm check`: passing (396 tests). `pnpm test:db`: passing (7 Postgres integration tests).
+`pnpm check`: passing (399 tests). `pnpm test:db`: passing (7 Postgres integration tests).
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
