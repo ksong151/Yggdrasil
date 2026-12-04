@@ -1,6 +1,6 @@
 # 02 — GitHub App + sync worker
 
-Status: draft
+Status: implemented (fake GitHub in CI; real-org run on Karl's machine)
 Owner: Karl
 
 ## Problem
@@ -44,24 +44,24 @@ URL (many self-hosters run behind a firewall).
 
 ## Acceptance criteria
 
-- [ ] Given a fake GitHub serving the 13 fixture repos, a full sync produces the
+- [x] Given a fake GitHub serving the 13 fixture repos, a full sync produces the
       same services, owners, dependencies and docs as `pnpm seed` (row-by-row).
-- [ ] Syncing twice with no changes leaves every row's content unchanged.
-- [ ] After a fake `push` that edits a repo's CODEOWNERS, re-sync of that repo
+- [x] Syncing twice with no changes leaves every row's content unchanged.
+- [x] After a fake `push` that edits a repo's CODEOWNERS, re-sync of that repo
       changes only that repo's owners.
-- [ ] A webhook with a bad signature returns 401 and enqueues nothing.
-- [ ] With webhooks disabled, polling picks up a change within one poll interval.
-- [ ] A fake 403 with `x-ratelimit-remaining: 0` delays the next request until
+- [x] A webhook with a bad signature returns 401 and enqueues nothing.
+- [x] With webhooks disabled, polling picks up a change within one poll interval.
+- [x] A fake 403 with `x-ratelimit-remaining: 0` delays the next request until
       `x-ratelimit-reset` and the sync then completes.
-- [ ] A repo whose tree request fails ends with a stored warning; the other repos
+- [x] A repo whose tree request fails ends with a stored warning; the other repos
       still sync.
-- [ ] `POST /api/orgs/:orgId/sync` returns 401 without a session, 404 for an unknown
+- [x] `POST /api/orgs/:orgId/sync` returns 401 without a session, 404 for an unknown
       org, and 403 for non-members.
-- [ ] Every GitHub request the worker makes carries an installation token (the fake
+- [x] Every GitHub request the worker makes carries an installation token (the fake
       GitHub rejects anything else).
-- [ ] A sync fetches only analyzer-relevant paths; a 2 MB README is skipped with a
+- [x] A sync fetches only analyzer-relevant paths; a 2 MB README is skipped with a
       warning citing it.
-- [ ] Re-syncing an unchanged repo sends conditional requests and the fake GitHub
+- [x] Re-syncing an unchanged repo sends conditional requests and the fake GitHub
       answers 304 for each (no rate limit spent).
 
 ## Test plan
@@ -84,10 +84,42 @@ in `apps/web/test/api-401.test.ts`; its signature check replaces the session che
 Real-GitHub verification happens once the test org and App exist
 (Jira epic "Break prep"); the fake GitHub covers everything else.
 
-## Open questions
+## Resolved questions
 
-- Queue library: `pg-boss` or `graphile-worker` (both Postgres-only). Default: `pg-boss`.
-- Default poll interval: 10 minutes? Make it configurable.
-- How should repos be removed when the App loses access: delete, or keep and mark stale?
-- Which GitHub App permissions exactly: Contents (read), Metadata (read); Actions
-  (read) only once CI status is added.
+- Queue: no library. A `SyncJob` table claimed with `FOR UPDATE SKIP LOCKED`
+  (decision 15); pg-boss would add a dependency and its own schema for one job type.
+- Poll interval: 10 minutes, `SYNC_INTERVAL_MINUTES`.
+- Repos the App loses access to: their rows and stored snapshots are deleted on the
+  next sync, so the org mirrors what the App can see.
+- Uninstalling the App (webhook `installation.deleted`): the org is disconnected
+  (`githubInstallationId` cleared, queued jobs failed, the sync endpoint answers 409)
+  and its rows are kept as last synced. Without webhooks, an uninstall isn't noticed;
+  the org simply stops changing.
+- Concurrency: one sync per installation at a time (the queue won't claim a job whose
+  installation has one running), and `saveSync` locks the org row, so even
+  `pnpm sync` next to `pnpm worker` can't interleave writes.
+- Changing `fileNeed`: bump `FILE_RULES_VERSION`; snapshots from older rules are
+  refetched in full instead of reused on a 304.
+- Org slugs: `acme` is reserved for the fixture org, and `pnpm seed` refuses to
+  overwrite a GitHub-synced org.
+- Permissions: Contents (read), Metadata (read), Organization members (read, for
+  sign-in). Webhooks are optional; without a public URL the worker polls.
+
+## What was built
+
+| Piece | Where |
+| --- | --- |
+| App JWT, installation tokens, rate-limit waits, ETags, pagination | `packages/github/src/client.ts` |
+| Fake GitHub (checks JWT signatures and installation tokens, serves trees/blobs, 304s, 500s, rate limits) | `packages/github/src/testing/fake-github.ts` |
+| Which files analyzers need (`fileNeed`), proven equivalent on every fixture | `packages/analyzers/src/relevant.ts` |
+| Fetch one repo (304 reuse, blob reuse by sha, 1 MB limit) | `apps/worker/src/fetch-repo.ts` |
+| Sync an installation (shared `analyzeOrg` + `toRows` + `writeOrgRows` with the seed) | `apps/worker/src/sync.ts` |
+| Queue + polling loop; `pnpm sync` / `pnpm worker` | `apps/worker/src/worker.ts`, `main.ts` |
+| Snapshots, org mapping, unchanged-sync skip, Postgres queue | `packages/db/src/sync-store.ts` |
+| `POST /api/orgs/:orgId/sync`, `POST /api/github/webhook` | `apps/web/app/api/...` |
+
+Not built / known gaps: a "Sync now" button in the UI (the API exists); the worker
+in the Docker Compose stack; pruning finished `SyncJob` rows; a database-level
+guarantee of one queued job per installation (dedupe is a check-then-insert, and a
+duplicate job is harmless because syncs are idempotent); empty repos are re-requested
+each poll (GitHub sends no ETag for them).

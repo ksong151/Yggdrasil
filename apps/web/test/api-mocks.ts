@@ -17,6 +17,14 @@ export const db = {
   listServices: vi.fn(),
   getService: vi.fn(),
   getGraph: vi.fn(),
+  orgInstallationId: vi.fn(async (orgId: string): Promise<string | null> =>
+    orgId === "acme" ? "7" : null,
+  ),
+  disconnectInstallation: vi.fn(async (_installationId: string) => 1),
+  enqueueSync: vi.fn(async (_installationId: string, _reason: string) => ({
+    id: "job1",
+    created: true,
+  })),
 };
 
 export const req = (path: string) => new Request(`http://localhost${path}`);

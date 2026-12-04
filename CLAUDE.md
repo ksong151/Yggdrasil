@@ -15,11 +15,11 @@ LLM-generated summaries are optional and off by default.
 
 ```
 GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web app + API
-                 alpha: `pnpm seed` runs analyzers over fixtures/ instead
+                 `pnpm seed` runs the same pipeline over fixtures/ instead
 ```
 
-- Analyzers turn repo files into **facts**; the worker (alpha: seed script)
-  writes facts to Postgres.
+- Analyzers turn repo files into **facts**; the worker (`pnpm sync` / `pnpm worker`,
+  spec 02) or the seed script writes them to Postgres through the same code.
 - Pages and API routes read **only** from Postgres. They never call GitHub or
   an analyzer at request time.
 - The LLM is never a source of owners, dependencies, or CI status. It may only
@@ -40,7 +40,8 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | `docs/specs/` | One spec per feature (`NN-<slug>.md`) |
 | `docs/decisions.md` | Decision log |
 | `docs/ai-usage-log.md` | Log of notable AI-tool moments |
-| later: `apps/worker`, `packages/github` | Real GitHub sync |
+| `apps/worker` | GitHub sync: `pnpm sync` (once) and `pnpm worker` (queue + polling) |
+| `packages/github` | GitHub App client (JWT → installation token, rate limits, ETags) and a fake GitHub for tests |
 
 ## Commands
 
@@ -52,9 +53,12 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 | `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`; set `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` for GitHub sign-in) |
 | `pnpm check` | `CLAUDE.md`/`AGENTS.md` identical, ESLint + Prettier, typecheck, Vitest. Runs before every commit |
 | `pnpm test` | Vitest only (`pnpm test -- <pattern>` to filter) |
+| `pnpm test:db` | Integration tests that need a migrated Postgres (`*.db.test.ts`; CI runs them) |
 | `pnpm build` | Production build of the web app |
 | `pnpm db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
 | `pnpm seed` | Run discovery + analyzers over `fixtures/orgs/acme` and upsert Postgres (idempotent) |
+| `pnpm sync` | Sync every org the GitHub App is installed on, once (needs `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`) |
+| `pnpm worker` | Long-running sync: queued jobs (API, webhooks) plus polling every `SYNC_INTERVAL_MINUTES` (default 10) |
 | `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running; first run `pnpm exec puppeteer browsers install chrome`) |
 
 ## Browser tooling
@@ -85,6 +89,8 @@ One row per route; `add-endpoint` appends here.
 | GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
 | GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
 | GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
+| POST | `/api/orgs/[orgId]/sync` | session + member | 202 `SyncQueued` (`{ jobId, alreadyQueued }`); 409 if the org isn't connected to GitHub |
+| POST | `/api/github/webhook` | public, HMAC (`GITHUB_WEBHOOK_SECRET`) | 202 `{ queued: true }` for a default-branch push, install, or repo-access change; 200 for ignored events and uninstalls (which disconnect the org); 401 bad signature, 400 bad JSON/shape, 413 over 5 MB |
 
 ## Workflow
 

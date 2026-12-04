@@ -7,8 +7,9 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          include: ["packages/**/*.test.ts", "apps/web/**/*.test.ts"],
-          exclude: ["**/node_modules/**"],
+          include: ["packages/**/*.test.ts", "apps/web/**/*.test.ts", "apps/worker/**/*.test.ts"],
+          // *.db.test.ts need Postgres: `pnpm test:db` (vitest.db.config.ts).
+          exclude: ["**/node_modules/**", "**/*.db.test.ts"],
         },
       },
       {

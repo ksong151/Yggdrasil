@@ -9,6 +9,8 @@ export interface RepoSnapshot {
   metadata: { name: string; description: string; defaultBranch: string };
   /** Repo-relative path -> UTF-8 contents. */
   files: Record<string, string>;
+  /** Problems found while fetching the repo (e.g. a skipped 2 MB file); attached like repo-level warnings. */
+  warnings?: readonly AnalyzerWarning[];
 }
 
 export interface DiscoveredService {

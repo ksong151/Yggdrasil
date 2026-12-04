@@ -1,0 +1,172 @@
+// Integration test against a real Postgres (run with `pnpm test:db` after
+// `pnpm db:migrate`; CI does). Covers what the in-memory store can't: the
+// Prisma row write, the unchanged-sync skip, org mapping, and the SKIP LOCKED queue.
+import { afterAll, describe, expect, it } from "vitest";
+import { analyzeOrg } from "@catalog/analyzers";
+import { loadOrg } from "@catalog/analyzers/load";
+import { enqueueSync, prisma, prismaSyncQueue, prismaSyncStore } from "@catalog/db";
+import { toRows } from "@catalog/db/rows";
+import { syncInstallation } from "../src/sync";
+import { acmeOnFakeGitHub, FIXTURES, INSTALLATION_ID } from "./helpers";
+
+const QUEUE_INSTALLATION = "db-test-queue";
+let orgId = "";
+
+/** Key-order-independent, sorted copy of `rows`, for comparing row sets. */
+function canonical<T>(rows: T[]): unknown[] {
+  const sortKeys = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(sortKeys)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return rows
+    .map((r) => JSON.stringify(sortKeys(r)))
+    .sort()
+    .map((r) => JSON.parse(r) as unknown);
+}
+
+afterAll(async () => {
+  if (orgId) await prisma.org.delete({ where: { id: orgId } }).catch(() => undefined);
+  await prisma.syncJob.deleteMany({ where: { installationId: QUEUE_INSTALLATION } });
+  await prisma.$disconnect();
+});
+
+async function catalogRows(id: string) {
+  const services = await prisma.service.findMany({ where: { orgId: id }, orderBy: { id: "asc" } });
+  const ids = services.map((s) => s.id);
+  const strip = <T extends { id: string }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
+  return {
+    repos: canonical(await prisma.repo.findMany({ where: { orgId: id } })),
+    services: canonical(services),
+    owners: canonical(strip(await prisma.owner.findMany({ where: { serviceId: { in: ids } } }))),
+    dependencies: canonical(
+      strip(await prisma.dependency.findMany({ where: { serviceId: { in: ids } } })),
+    ),
+    docs: canonical(strip(await prisma.doc.findMany({ where: { serviceId: { in: ids } } }))),
+    facts: canonical(strip(await prisma.fact.findMany({ where: { serviceId: { in: ids } } }))),
+  };
+}
+
+describe("sync into Postgres", () => {
+  const env = acmeOnFakeGitHub();
+  const sync = () =>
+    syncInstallation({ github: env.github, store: prismaSyncStore }, INSTALLATION_ID);
+
+  it("writes the same rows as the seed pipeline, under an org mapped by GitHub id", async () => {
+    const summary = await sync();
+    orgId = summary.orgId;
+    const org = await prisma.org.findUniqueOrThrow({ where: { id: orgId } });
+    expect(org).toMatchObject({ githubOrgId: "900", githubInstallationId: "7", name: "acme" });
+    // "acme" is reserved for the fixture org, so the GitHub org gets "<login>-<github id>".
+    expect(orgId).toBe("acme-900");
+
+    const repos = loadOrg(FIXTURES);
+    const expected = toRows(
+      { id: orgId, name: "acme" },
+      repos.map((r) => r.metadata),
+      analyzeOrg(repos),
+    );
+    const actual = await catalogRows(orgId);
+    expect(actual.repos).toEqual(canonical(expected.repos));
+    expect(actual.services).toEqual(canonical(expected.services));
+    expect(actual.owners).toEqual(
+      canonical(expected.owners.map((o) => ({ sourceLine: null, ...o }))),
+    );
+    expect(actual.dependencies).toEqual(canonical(expected.dependencies));
+    expect(actual.docs).toEqual(canonical(expected.docs));
+    expect(actual.facts).toEqual(
+      canonical(expected.facts.map((f) => ({ sourceLine: null, ...f }))),
+    );
+    expect(await prisma.syncSnapshot.count({ where: { orgId } })).toBe(13);
+  });
+
+  it("serializes overlapping syncs of the same org (no duplicate rows)", async () => {
+    // Force a rewrite, then run two syncs at once (as two workers, or pnpm sync next to pnpm worker would).
+    await prisma.org.update({ where: { id: orgId }, data: { syncHash: null } });
+    const results = await Promise.all([sync(), sync()]);
+    expect(results.map((r) => r.wroteRows).sort()).toEqual([false, true]);
+    const docs = await prisma.doc.findMany({ where: { service: { orgId } } });
+    const keys = docs.map((d) => `${d.serviceId}:${d.path}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("re-syncs without touching a single catalog row", async () => {
+    const before = await prisma.fact.findMany({
+      where: { service: { orgId } },
+      orderBy: { id: "asc" },
+    });
+    const summary = await sync();
+    expect(summary).toMatchObject({ orgId, unchanged: 13, wroteRows: false });
+    const after = await prisma.fact.findMany({
+      where: { service: { orgId } },
+      orderBy: { id: "asc" },
+    });
+    expect(after).toEqual(before); // same ids too: nothing was deleted and recreated
+  });
+});
+
+describe("sync into Postgres, repo removed", () => {
+  it("deletes the repo, its services and its snapshot", async () => {
+    const env = acmeOnFakeGitHub();
+    const summary = await syncInstallation(
+      { github: env.github, store: prismaSyncStore },
+      INSTALLATION_ID,
+    );
+    expect(summary.orgId).toBe(orgId);
+    env.fake.removeRepo("inventory-service");
+    await syncInstallation({ github: env.github, store: prismaSyncStore }, INSTALLATION_ID);
+    expect(await prisma.repo.count({ where: { orgId, name: "inventory-service" } })).toBe(0);
+    expect(
+      await prisma.service.count({ where: { orgId, repo: { name: "inventory-service" } } }),
+    ).toBe(0);
+    expect(await prisma.service.count({ where: { id: `${orgId}.inventory-service` } })).toBe(0);
+    expect(await prisma.syncSnapshot.count({ where: { orgId, repo: "inventory-service" } })).toBe(
+      0,
+    );
+  });
+});
+
+describe("Postgres sync queue", () => {
+  it("dedupes queued jobs, hands each job to exactly one claimer, and records results", async () => {
+    const a = await enqueueSync(QUEUE_INSTALLATION, "api");
+    const b = await enqueueSync(QUEUE_INSTALLATION, "poll");
+    expect(b).toEqual({ id: a.id, created: false });
+
+    // Claim concurrently until our job comes up; release anyone else's (shared dev DB).
+    const claimed: string[] = [];
+    let mine = 0;
+    for (let i = 0; i < 20 && mine === 0; i++) {
+      const claims = await Promise.all([prismaSyncQueue.claim(), prismaSyncQueue.claim()]);
+      for (const c of claims) {
+        if (!c) continue;
+        if (c.installationId === QUEUE_INSTALLATION) {
+          mine++;
+          expect(c).toMatchObject({ id: a.id, reason: "api", attempts: 1 });
+        } else claimed.push(c.id);
+      }
+      if (claims.every((c) => c === null)) break;
+    }
+    for (const id of claimed) {
+      await prisma.syncJob.update({ where: { id }, data: { status: "queued" } });
+    }
+    expect(mine).toBe(1);
+
+    // A running job doesn't block a new one from being queued, but it isn't
+    // claimable while the first is still running (one sync per installation).
+    expect((await enqueueSync(QUEUE_INSTALLATION, "poll")).created).toBe(true);
+    const next = await prismaSyncQueue.claim();
+    expect(next?.installationId).not.toBe(QUEUE_INSTALLATION);
+    if (next) await prisma.syncJob.update({ where: { id: next.id }, data: { status: "queued" } });
+
+    await prismaSyncQueue.finish(a.id, "boom");
+    expect(await prisma.syncJob.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({
+      status: "failed",
+      error: "boom",
+    });
+  });
+});

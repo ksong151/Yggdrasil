@@ -55,6 +55,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm db:migrate
+      - name: Sync integration tests (fake GitHub into Postgres)
+        run: pnpm test:db
       - name: Seed twice (must be idempotent)
         run: pnpm seed && pnpm seed
       - run: pnpm build

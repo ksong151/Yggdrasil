@@ -24,10 +24,8 @@ git clone https://github.com/ksong151/Yggdrasil.git catalog
 ```
 
 ```bash
-cd catalog && git checkout claude/zen-dirac-3ricgm
+cd catalog
 ```
-
-(The checkout is only needed until the alpha PR is merged into `main`.)
 
 ```bash
 corepack enable
@@ -89,6 +87,38 @@ PNGs are written to `docs/alpha/` (1440×900). The script signs in through the
 dev login, waits for real fixture data on each page, and exits non-zero if a
 page shows an error or empty state.
 
+## Sync a real GitHub org
+
+Needs a GitHub App installed on the org (Contents: read, Metadata: read,
+Organization members: read). Add to `.env`, which is gitignored:
+
+```
+GITHUB_APP_ID=<App ID from the App's settings page>
+GITHUB_APP_PRIVATE_KEY_PATH=/Users/<you>/.catalog/github-app.pem
+# Optional:
+# GITHUB_INSTALLATION_ID=<only sync this installation>
+# SYNC_INTERVAL_MINUTES=10
+# GITHUB_WEBHOOK_SECRET=<only if the App's webhook is active and reachable>
+# GITHUB_API_URL=<only for GitHub Enterprise Server, e.g. https://ghe.example.com/api/v3>
+```
+
+Keep the `.pem` outside the repo. For "Sign in with GitHub", also set
+`AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` (the App's Client ID and a client
+secret) with the callback URL `http://localhost:3000/api/auth/callback/github`.
+
+```bash
+pnpm sync
+```
+
+It prints one line per org, e.g. `synced my-org: 13 repos (0 unchanged), 15 services`.
+Run it again and every repo shows as unchanged (GitHub answered 304, no rate
+limit spent). Then `pnpm dev`, sign in with GitHub as a member of that org,
+and it appears next to the fixture org. If the org's name is already taken by
+another catalog org (e.g. `acme`), it gets `<name>-<GitHub org id>`.
+
+To keep it current, run `pnpm worker` instead: it syncs every 10 minutes and
+runs syncs queued by `POST /api/orgs/<org>/sync`. Stop it with Ctrl-C.
+
 ## Other commands
 
 ```bash
@@ -100,7 +130,7 @@ pnpm seed
 ```
 
 `pnpm check` runs lint, typecheck, tests, and the CLAUDE.md/AGENTS.md identity
-check. `pnpm seed` is idempotent, so run it again after editing fixtures.
+check. `pnpm test:db` runs the sync's Postgres integration tests (after `pnpm db:migrate`). `pnpm seed` is idempotent, so run it again after editing fixtures.
 
 ## Reset
 
@@ -126,5 +156,9 @@ That deletes the Docker database volume. With Homebrew Postgres, run
 - **"Sign in with GitHub" signs in but shows "not a member of any org"**: the org
   isn't connected yet (see `docs/specs/01-github-oauth.md`), or it restricts OAuth
   apps and an owner needs to approve Catalog on GitHub.
+- **`pnpm sync` says "Missing or invalid settings"**: add `GITHUB_APP_ID` and
+  `GITHUB_APP_PRIVATE_KEY_PATH` to `.env` (see above).
+- **Synced org doesn't show up after GitHub sign-in**: memberships are set at
+  sign-in, so sign out and back in after the first sync.
 - **Stuck after resetting the database**: your old session points at a user that
   no longer exists, so you're treated as signed out. Sign in again.
