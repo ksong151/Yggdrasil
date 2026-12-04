@@ -1,7 +1,8 @@
-import { listFacets, listServices } from "@catalog/db";
+import { listFacets, listServices, orgSyncStatus } from "@catalog/db";
 import { ServicesQuerySchema } from "@catalog/shared";
 import { AppHeader } from "../../../components/AppHeader";
 import { CatalogView } from "../../../components/CatalogView";
+import { SyncStatus } from "../../../components/SyncStatus";
 import { requirePageMember } from "../../../lib/page-guard";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,11 @@ export default async function CatalogPage(props: {
   );
   const parsed = ServicesQuerySchema.safeParse(raw);
   const query = parsed.success ? parsed.data : { page: 1 };
-  const [initial, facets] = await Promise.all([listServices(orgId, query), listFacets(orgId)]);
+  const [initial, facets, sync] = await Promise.all([
+    listServices(orgId, query),
+    listFacets(orgId),
+    orgSyncStatus(orgId),
+  ]);
 
   return (
     <>
@@ -31,6 +36,13 @@ export default async function CatalogPage(props: {
             Built from CODEOWNERS, manifests, READMEs and CI workflows in every repo. Click a
             service for owners, dependencies, docs and CI status.
           </p>
+          <div className="mt-2">
+            <SyncStatus
+              orgId={orgId}
+              syncedAt={sync.syncedAt?.toISOString() ?? null}
+              connected={sync.connected}
+            />
+          </div>
         </div>
         <CatalogView orgId={orgId} initial={initial} initialQuery={query} facets={facets} />
       </main>
