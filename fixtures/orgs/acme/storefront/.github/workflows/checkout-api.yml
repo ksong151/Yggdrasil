@@ -1,0 +1,12 @@
+name: Checkout API
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/checkout-api/**"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pnpm --filter @acme/checkout-api test

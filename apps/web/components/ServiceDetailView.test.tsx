@@ -89,3 +89,50 @@ describe("ServiceDetailView warnings", () => {
     expect(screen.queryByRole("region", { name: /couldn't read/ })).toBeNull();
   });
 });
+
+describe("ServiceDetailView CI", () => {
+  it("shows each workflow's latest run with a link, run number, short sha and time", () => {
+    render(<ServiceDetailView service={checkoutApi} />);
+    const ci = screen.getByRole("region", { name: "CI (2)" });
+    expect(within(ci).getByText("Checkout API")).toBeTruthy();
+    expect(within(ci).getByText("Failing")).toBeTruthy();
+    expect(within(ci).getByRole("link", { name: "Run #42" }).getAttribute("href")).toBe(
+      "https://github.com/acme/storefront/actions/runs/9000000042",
+    );
+    expect(within(ci).getByText("4f2a9c1")).toBeTruthy();
+    expect(within(ci).getByText(/2026-12-01 14:03 UTC/)).toBeTruthy();
+    expect(within(ci).getByText("on push · jobs: test")).toBeTruthy();
+    expect(within(ci).getByText("storefront/.github/workflows/checkout-api.yml")).toBeTruthy();
+  });
+
+  it("says 'No runs synced' for a workflow without a run (fixture and seeded orgs)", () => {
+    render(<ServiceDetailView service={checkoutApi} />);
+    const ci = screen.getByRole("region", { name: "CI (2)" });
+    expect(within(ci).getAllByText("No runs synced")).toHaveLength(1);
+    expect(within(ci).getByText(".github/workflows/release.yml")).toBeTruthy();
+  });
+
+  it("names the conclusion for other outcomes and never links a missing URL", () => {
+    const [first] = checkoutApi.ci;
+    const cancelled = {
+      ...checkoutApi,
+      ci: [
+        {
+          ...first!,
+          run: { ...first!.run!, state: "other" as const, conclusion: "cancelled", url: null },
+        },
+      ],
+    };
+    render(<ServiceDetailView service={cancelled} />);
+    const ci = screen.getByRole("region", { name: "CI (1)" });
+    expect(within(ci).getByText("cancelled")).toBeTruthy();
+    expect(within(ci).queryByRole("link")).toBeNull();
+    expect(within(ci).getByText("Run #42")).toBeTruthy();
+  });
+
+  it("says when no workflow runs for the service", () => {
+    render(<ServiceDetailView service={{ ...checkoutApi, ci: [] }} />);
+    const ci = screen.getByRole("region", { name: "CI (0)" });
+    expect(within(ci).getByText("No GitHub Actions workflows run for this service.")).toBeTruthy();
+  });
+});

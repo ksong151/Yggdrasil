@@ -48,6 +48,7 @@ describe("GET /api/orgs/:orgId/services", () => {
         language: "TypeScript",
         framework: "Express",
         owners: ["@acme/payments"],
+        ci: "failing" as const,
       },
     ];
     db.listServices.mockResolvedValue({ ...list, items, total: 1 });

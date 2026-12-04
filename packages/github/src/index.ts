@@ -10,4 +10,6 @@ export {
   type RepoInfo,
   type TreeEntry,
   type TreeResult,
+  type WorkflowRun,
+  type WorkflowRunsResult,
 } from "./client";

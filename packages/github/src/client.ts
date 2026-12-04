@@ -60,6 +60,64 @@ export type TreeResult =
       entries: TreeEntry[];
     };
 
+/** A GitHub Actions run, as the sync keeps it (spec 05). */
+export interface WorkflowRun {
+  id: string;
+  /** The workflow's name as GitHub shows it. */
+  name: string;
+  /** Workflow file, e.g. ".github/workflows/ci.yml" (any "@ref" suffix cut off). */
+  path: string;
+  runNumber: number;
+  /** queued | in_progress | completed | ... */
+  status: string;
+  /** success | failure | cancelled | ...; null until completed. */
+  conclusion: string | null;
+  event: string;
+  headSha: string;
+  /** The run's page; null unless it is an https:// URL. */
+  url: string | null;
+  /** ISO timestamp. */
+  updatedAt: string;
+}
+
+export type WorkflowRunsResult =
+  { notModified: true } | { notModified: false; etag: string | null; runs: WorkflowRun[] };
+
+/** Only https links are ever rendered, so a javascript: URL can't reach the page. */
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function toWorkflowRun(r: Record<string, unknown>): WorkflowRun | null {
+  const updated = Date.parse(str(r.updated_at));
+  // A run without these can't be shown truthfully, so it's dropped rather than guessed.
+  if (
+    typeof r.id !== "number" ||
+    typeof r.path !== "string" ||
+    typeof r.run_number !== "number" ||
+    typeof r.status !== "string" ||
+    !Number.isFinite(updated)
+  )
+    return null;
+  return {
+    id: String(r.id),
+    name: str(r.name) || r.path,
+    path: r.path.split("@")[0] ?? r.path,
+    runNumber: r.run_number,
+    status: r.status,
+    conclusion: typeof r.conclusion === "string" ? r.conclusion : null,
+    event: str(r.event),
+    headSha: str(r.head_sha),
+    url: httpsUrl(r.html_url),
+    updatedAt: new Date(updated).toISOString(),
+  };
+}
+
 type Auth = { kind: "app" } | { kind: "installation"; installationId: string };
 
 interface RequestOptions {
@@ -202,6 +260,34 @@ export class GitHubApp {
     return body.encoding === "base64"
       ? Buffer.from(body.content, "base64").toString("utf8")
       : body.content;
+  }
+
+  /**
+   * The 100 most recent runs whose head branch is `branch` (newest first; this can
+   * include pull requests *from* a branch of that name), or `{ notModified: true }`
+   * if `etag` still matches. Throws GitHubError 403 when the App lacks Actions: Read.
+   */
+  async listWorkflowRuns(
+    installationId: string,
+    repo: Pick<RepoInfo, "owner" | "name">,
+    branch: string,
+    etag?: string | null,
+  ): Promise<WorkflowRunsResult> {
+    const query = new URLSearchParams({
+      branch,
+      exclude_pull_requests: "true",
+      per_page: "100",
+    });
+    const path = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/actions/runs?${query}`;
+    const res = await this.request(path, { auth: { kind: "installation", installationId }, etag });
+    if (res.status === 304) return { notModified: true };
+    const body = (await this.json(res, `GET runs ${repo.name}`)) as { workflow_runs?: unknown };
+    if (!Array.isArray(body.workflow_runs))
+      throw new GitHubError(`GitHub returned no workflow runs for ${repo.name}`, 502);
+    const runs = (body.workflow_runs as Record<string, unknown>[])
+      .map(toWorkflowRun)
+      .filter((r): r is WorkflowRun => r !== null);
+    return { notModified: false, etag: res.headers.get("etag"), runs };
   }
 
   private async installationToken(installationId: string): Promise<string> {

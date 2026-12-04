@@ -4,7 +4,14 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { analyzeOrg } from "@catalog/analyzers";
 import { loadOrg } from "@catalog/analyzers/load";
-import { enqueueSync, prisma, prismaSyncQueue, prismaSyncStore } from "@catalog/db";
+import {
+  enqueueSync,
+  getService,
+  listServices,
+  prisma,
+  prismaSyncQueue,
+  prismaSyncStore,
+} from "@catalog/db";
 import { toRows } from "@catalog/db/rows";
 import { syncInstallation } from "../src/sync";
 import { acmeOnFakeGitHub, FIXTURES, INSTALLATION_ID } from "./helpers";
@@ -49,6 +56,9 @@ async function catalogRows(id: string) {
     ),
     docs: canonical(strip(await prisma.doc.findMany({ where: { serviceId: { in: ids } } }))),
     facts: canonical(strip(await prisma.fact.findMany({ where: { serviceId: { in: ids } } }))),
+    workflows: canonical(
+      strip(await prisma.workflow.findMany({ where: { serviceId: { in: ids } } })),
+    ),
   };
 }
 
@@ -82,6 +92,9 @@ describe("sync into Postgres", () => {
     expect(actual.facts).toEqual(
       canonical(expected.facts.map((f) => ({ sourceLine: null, ...f }))),
     );
+    expect(actual.workflows).toEqual(canonical(expected.workflows));
+    // inventory-service: ci.yaml; each storefront package: its own workflow + release.yml.
+    expect(actual.workflows).toHaveLength(7);
     expect(await prisma.syncSnapshot.count({ where: { orgId } })).toBe(13);
   });
 
@@ -128,6 +141,92 @@ describe("sync into Postgres, repo removed", () => {
     expect(await prisma.syncSnapshot.count({ where: { orgId, repo: "inventory-service" } })).toBe(
       0,
     );
+  });
+});
+
+describe("sync into Postgres, CI runs (spec 05)", () => {
+  it("stores the latest run per workflow, serves it to the read side, and drops it with its repo", async () => {
+    const env = acmeOnFakeGitHub();
+    env.fake.addRun("storefront", {
+      path: ".github/workflows/checkout-api.yml",
+      name: "Checkout API",
+    });
+    env.fake.addRun("storefront", {
+      path: ".github/workflows/checkout-api.yml",
+      name: "Checkout API",
+      conclusion: "failure",
+      html_url: "javascript:alert(1)",
+    });
+    const sync = () =>
+      syncInstallation({ github: env.github, store: prismaSyncStore }, INSTALLATION_ID);
+    await sync();
+
+    const runs = await prisma.ciRun.findMany({
+      where: { orgId },
+      orderBy: { workflowPath: "asc" },
+    });
+    expect(runs).toMatchObject([
+      {
+        repo: "storefront",
+        workflowPath: ".github/workflows/checkout-api.yml",
+        workflowName: "Checkout API",
+        runNumber: 2,
+        status: "completed",
+        conclusion: "failure",
+        url: null, // not https: never stored
+      },
+    ]);
+    expect(
+      (
+        await prisma.syncSnapshot.findUniqueOrThrow({
+          where: { orgId_repo: { orgId, repo: "storefront" } },
+        })
+      ).ciEtag,
+    ).toMatch(/^"/);
+
+    const detail = await getService(`${orgId}.checkout-api`);
+    expect(detail?.ci.map((w) => [w.path, w.run?.state ?? null])).toEqual([
+      [".github/workflows/checkout-api.yml", "failing"],
+      [".github/workflows/release.yml", null],
+    ]);
+    expect(detail?.sources.map((s) => s.path)).toContain(".github/workflows/checkout-api.yml");
+    const list = await listServices(orgId, { page: 1 });
+    const badges = Object.fromEntries(list.items.map((i) => [i.name, i.ci]));
+    expect(badges).toMatchObject({
+      "checkout-api": "failing",
+      "storefront-web": null, // its workflows have no runs yet
+      "inventory-service": null,
+    });
+
+    // A new run with no file change: rows replaced in place, ETag moved on.
+    const etagOf = async () =>
+      (
+        await prisma.syncSnapshot.findUniqueOrThrow({
+          where: { orgId_repo: { orgId, repo: "storefront" } },
+        })
+      ).ciEtag;
+    const firstEtag = await etagOf();
+    env.fake.addRun("storefront", {
+      path: ".github/workflows/checkout-api.yml",
+      name: "Checkout API",
+    });
+    const second = await sync();
+    expect(second).toMatchObject({ wroteRows: false, ci: { updated: 1 } });
+    const latest = () =>
+      prisma.ciRun.findMany({ where: { orgId }, select: { runNumber: true, conclusion: true } });
+    expect(await latest()).toEqual([{ runNumber: 3, conclusion: "success" }]);
+    const secondEtag = await etagOf();
+    expect(secondEtag).not.toBe(firstEtag);
+
+    // Nothing new: a 304 keeps the rows and the ETag.
+    const third = await sync();
+    expect(third.ci.updated).toBe(0);
+    expect(await latest()).toEqual([{ runNumber: 3, conclusion: "success" }]);
+    expect(await etagOf()).toBe(secondEtag);
+
+    env.fake.removeRepo("storefront");
+    await sync();
+    expect(await prisma.ciRun.count({ where: { orgId } })).toBe(0);
   });
 });
 

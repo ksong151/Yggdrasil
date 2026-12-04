@@ -1,0 +1,5 @@
+{
+  "name": "broken-workflows",
+  "description": "Workflow files that are malformed on purpose.",
+  "defaultBranch": "main"
+}

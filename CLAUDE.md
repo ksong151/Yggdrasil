@@ -22,6 +22,9 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
   spec 02) or the seed script writes them to Postgres through the same code.
 - Pages and API routes read **only** from Postgres. They never call GitHub or
   an analyzer at request time.
+- CI status: the workflows analyzer reads `.github/workflows/*`; the latest
+  default-branch run per workflow is live state, so only the sync fetches it
+  (into `CiRun`, outside the rows hash). Spec 05.
 - The LLM is never a source of owners, dependencies, or CI status. It may only
   summarize text that is already stored, and only when enabled.
 
@@ -86,8 +89,8 @@ One row per route; `add-endpoint` appends here.
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
 | GET | `/api/health` | **public** (healthchecks) | `{ status: "ok" }` 200, or 503 when Postgres is down |
-| GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`) |
-| GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
+| GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`; each item has a `ci` badge or null) |
+| GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, CI workflows with their latest run, sources) |
 | GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
 | POST | `/api/orgs/[orgId]/sync` | session + member | 202 `SyncQueued` (`{ jobId, alreadyQueued }`); 409 if the org isn't connected to GitHub |
 | POST | `/api/github/webhook` | public, HMAC (`GITHUB_WEBHOOK_SECRET`) | 202 `{ queued: true }` for a default-branch push, install, or repo-access change; 200 for ignored events and uninstalls (which disconnect the org); 401 bad signature, 400 bad JSON/shape, 413 over 5 MB |

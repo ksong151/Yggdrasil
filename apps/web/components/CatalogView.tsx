@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Facets, ServiceList, ServicesQuery } from "@catalog/shared";
+import { CiBadge } from "./CiStatus";
 
 interface Props {
   orgId: string;
@@ -132,6 +133,11 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
                 </Link>
                 {s.repo !== s.name && (
                   <span className="ml-2 text-xs text-slate-400">in {s.repo}</span>
+                )}
+                {s.ci && (
+                  <span className="ml-2">
+                    <CiBadge badge={s.ci} />
+                  </span>
                 )}
                 {s.description && (
                   <p className="truncate text-sm text-slate-600">{s.description}</p>

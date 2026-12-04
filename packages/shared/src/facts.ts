@@ -29,7 +29,19 @@ export type Fact =
       scope: DependencyScope;
       source: Source;
     }
-  | { kind: "doc"; title: string; path: string; excerpt: string; source: Source };
+  | { kind: "doc"; title: string; path: string; excerpt: string; source: Source }
+  | {
+      /** A GitHub Actions workflow that runs for this service (spec 05). */
+      kind: "workflow";
+      /** The workflow's `name:`, or its path when it has none (as GitHub shows it). */
+      name: string;
+      path: string;
+      /** Event names under `on:`, in file order. */
+      triggers: string[];
+      /** Job ids, in file order. */
+      jobs: string[];
+      source: Source;
+    };
 
 export type FactKind = Fact["kind"];
 export type FactOf<K extends FactKind> = Extract<Fact, { kind: K }>;

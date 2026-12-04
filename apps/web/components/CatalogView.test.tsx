@@ -19,6 +19,7 @@ const svc = (name: string, owner: string, language: string) => ({
   language,
   framework: null,
   owners: [owner],
+  ci: null,
 });
 const all: ServiceList = {
   items: [
@@ -87,6 +88,28 @@ describe("CatalogView", () => {
     const rows = screen.getAllByRole("listitem");
     expect(within(rows[0]!).getByText("in storefront")).toBeTruthy();
     expect(within(rows[1]!).queryByText(/^in /)).toBeNull();
+  });
+
+  it("shows a CI badge only for services with synced runs", () => {
+    render(
+      <CatalogView
+        orgId="acme"
+        initial={{
+          ...all,
+          items: [
+            { ...svc("checkout-api", "@acme/payments", "TypeScript"), ci: "failing" },
+            { ...svc("inventory-service", "@acme/fulfillment", "Go"), ci: "passing" },
+            svc("recommendations", "@acme/data", "Python"),
+          ],
+        }}
+        initialQuery={{ page: 1 }}
+        facets={facets}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(within(rows[0]!).getByText("CI failing")).toBeTruthy();
+    expect(within(rows[1]!).getByText("CI passing")).toBeTruthy();
+    expect(within(rows[2]!).queryByText(/^CI /)).toBeNull();
   });
 
   it("filters results as you type", async () => {

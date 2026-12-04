@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url";
 import { slugify } from "@catalog/shared";
 import { loadOrg } from "@catalog/analyzers/load";
 import type { OrgRows } from "@catalog/db/rows";
-import type { SaveSyncInput, StoredSnapshot, SyncJobRow, SyncQueue, SyncStore } from "@catalog/db";
+import type {
+  CiRunInput,
+  SaveSyncInput,
+  StoredSnapshot,
+  SyncJobRow,
+  SyncQueue,
+  SyncStore,
+} from "@catalog/db";
 import { GitHubApp } from "@catalog/github";
 import { FAKE_BASE_URL, FakeGitHub, testKeyPair } from "@catalog/github/testing";
 
@@ -53,6 +60,8 @@ export class MemoryStore implements SyncStore {
   orgs = new Map<string, { id: string; name: string; installationId: string; hash?: string }>();
   snapshots = new Map<string, Map<string, StoredSnapshot>>();
   rows = new Map<string, OrgRows>();
+  /** orgId -> repo -> latest runs, like the CiRun table. */
+  ciRuns = new Map<string, Map<string, CiRunInput[]>>();
   writes = 0;
 
   async connectOrg(a: { githubOrgId: string; login: string; installationId: string }) {
@@ -67,12 +76,21 @@ export class MemoryStore implements SyncStore {
     return structuredClone([...(this.snapshots.get(orgId)?.values() ?? [])]);
   }
 
-  async saveSync({ org, snapshots, rows, hash }: SaveSyncInput) {
+  async saveSync({ org, snapshots, rows, hash, ci }: SaveSyncInput) {
     const stored = this.snapshots.get(org.id) ?? new Map<string, StoredSnapshot>();
+    const runs = this.ciRuns.get(org.id) ?? new Map<string, CiRunInput[]>();
     for (const name of [...stored.keys()])
       if (!snapshots.some((s) => s.repo === name)) stored.delete(name);
+    for (const name of [...runs.keys()])
+      if (!snapshots.some((s) => s.repo === name)) runs.delete(name);
     for (const { changed, ...s } of snapshots) if (changed) stored.set(s.repo, structuredClone(s));
+    for (const c of ci) {
+      if (c.runs) runs.set(c.repo, structuredClone(c.runs));
+      const snapshot = stored.get(c.repo);
+      if (snapshot) snapshot.ciEtag = c.etag;
+    }
     this.snapshots.set(org.id, stored);
+    this.ciRuns.set(org.id, runs);
     const meta = [...this.orgs.values()].find((o) => o.id === org.id)!;
     const wroteRows = meta.hash !== hash;
     if (wroteRows) {

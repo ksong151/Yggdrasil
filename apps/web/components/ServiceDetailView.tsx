@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ServiceDetail } from "@catalog/shared";
+import { CiStatePill, formatRunTime } from "./CiStatus";
 import { SourceRef } from "./SourceRef";
 
 const OWNER_TYPE: Record<string, string> = {
@@ -9,10 +10,21 @@ const OWNER_TYPE: Record<string, string> = {
   name: "Person",
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  /** Labels the section as a landmark (heading id). */
+  id?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate-500 uppercase">{title}</h2>
+    <section aria-labelledby={id} className="rounded-lg border border-slate-200 bg-white p-5">
+      <h2 id={id} className="mb-3 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -159,6 +171,53 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
         </Section>
       </div>
 
+      <Section title={`CI (${service.ci.length})`} id="ci">
+        {service.ci.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No GitHub Actions workflows run for this service.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {service.ci.map((w) => (
+              <li key={w.path}>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-medium">{w.name}</span>
+                  {w.run ? (
+                    <>
+                      <CiStatePill state={w.run.state} conclusion={w.run.conclusion} />
+                      {w.run.url ? (
+                        <a
+                          href={w.run.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-emerald-800 hover:underline"
+                        >
+                          Run #{w.run.runNumber}
+                        </a>
+                      ) : (
+                        <span className="text-sm text-slate-600">Run #{w.run.runNumber}</span>
+                      )}
+                      <span className="text-xs text-slate-500">
+                        <span className="font-mono">{w.run.headSha.slice(0, 7)}</span> ·{" "}
+                        {formatRunTime(w.run.updatedAt)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                      No runs synced
+                    </span>
+                  )}
+                  <SourceRef source={w.source} />
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  on {w.triggers.join(", ") || "—"} · jobs: {w.jobs.join(", ") || "—"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
       <Section title={`Docs (${service.docs.length})`}>
         {service.docs.length === 0 ? (
           <p className="text-sm text-slate-500">No Markdown docs found.</p>
@@ -204,7 +263,7 @@ export function ServiceDetailView({ service }: { service: ServiceDetail }) {
 
       <Section title="Sources">
         <p className="mb-2 text-sm text-slate-500">
-          The owners, dependencies and docs on this page come from these files.
+          The owners, dependencies, docs and workflows on this page come from these files.
         </p>
         <ul className="space-y-0.5">
           {service.sources.map((s) => (

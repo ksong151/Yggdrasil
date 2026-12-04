@@ -28,8 +28,8 @@ export default async function CatalogPage(props: {
         <div>
           <h1 className="text-2xl font-semibold">Services</h1>
           <p className="text-slate-600">
-            Built from CODEOWNERS, manifests and READMEs in every repo. Click a service for owners,
-            dependencies and docs.
+            Built from CODEOWNERS, manifests, READMEs and CI workflows in every repo. Click a
+            service for owners, dependencies, docs and CI status.
           </p>
         </div>
         <CatalogView orgId={orgId} initial={initial} initialQuery={query} facets={facets} />

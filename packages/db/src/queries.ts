@@ -1,6 +1,8 @@
 // Read-side queries used by API routes and pages. Return API DTOs.
 import type { Prisma } from "@prisma/client";
+import { ciBadge, runState } from "@catalog/shared";
 import type {
+  CiWorkflow,
   Facets,
   Graph,
   ServiceDetail,
@@ -35,6 +37,57 @@ export function toWarnings(repo: string, facts: readonly FactRow[]): ServiceDeta
         (a.source.path < b.source.path ? -1 : a.source.path > b.source.path ? 1 : 0) ||
         (a.source.line ?? 0) - (b.source.line ?? 0),
     );
+}
+
+interface WorkflowRow {
+  name: string;
+  path: string;
+  triggers: string[];
+  jobs: string[];
+  sourcePath: string;
+}
+
+interface CiRunRow {
+  repo: string;
+  workflowPath: string;
+  runNumber: number;
+  status: string;
+  conclusion: string | null;
+  headSha: string;
+  url: string | null;
+  updatedAt: Date;
+}
+
+/** A service's workflows joined to their latest runs by repo + workflow file, by path. */
+export function toCi(
+  repo: string,
+  workflows: readonly WorkflowRow[],
+  runs: readonly CiRunRow[],
+): CiWorkflow[] {
+  const byPath = new Map(runs.filter((r) => r.repo === repo).map((r) => [r.workflowPath, r]));
+  return [...workflows]
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((w) => {
+      const run = byPath.get(w.path);
+      return {
+        name: w.name,
+        path: w.path,
+        triggers: w.triggers,
+        jobs: w.jobs,
+        source: { repo, path: w.sourcePath, line: null },
+        run: run
+          ? {
+              state: runState(run.status, run.conclusion),
+              status: run.status,
+              conclusion: run.conclusion,
+              url: run.url,
+              runNumber: run.runNumber,
+              headSha: run.headSha,
+              updatedAt: run.updatedAt.toISOString(),
+            }
+          : null,
+      };
+    });
 }
 
 export async function isMember(userId: string, orgId: string): Promise<boolean> {
@@ -91,9 +144,16 @@ export async function listServices(orgId: string, query: ServicesQuery): Promise
       orderBy: [{ name: "asc" }, { id: "asc" }],
       skip: (query.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { repo: { select: { name: true } }, owners: { orderBy: { handle: "asc" } } },
+      include: {
+        repo: { select: { name: true } },
+        owners: { orderBy: { handle: "asc" } },
+        workflows: true,
+      },
     }),
   ]);
+  const runs = await prisma.ciRun.findMany({
+    where: { orgId, repo: { in: [...new Set(rows.map((s) => s.repo.name))] } },
+  });
   return {
     total,
     page: query.page,
@@ -106,6 +166,7 @@ export async function listServices(orgId: string, query: ServicesQuery): Promise
       language: s.language,
       framework: s.framework,
       owners: s.owners.map((o) => o.handle),
+      ci: ciBadge(toCi(s.repo.name, s.workflows, runs).map((w) => w.run?.state ?? null)),
     })),
   };
 }
@@ -138,6 +199,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       repo: true,
       owners: { orderBy: [{ confidence: "asc" }, { handle: "asc" }] },
       docs: { orderBy: { id: "asc" } },
+      workflows: true,
       facts: {
         where: { kind: "warning" },
         orderBy: [{ sourcePath: "asc" }, { sourceLine: "asc" }],
@@ -175,6 +237,9 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
     }
   }
   const warnings = toWarnings(repo, s.facts);
+  const runs = s.workflows.length
+    ? await prisma.ciRun.findMany({ where: { orgId: s.orgId, repo } })
+    : [];
   const detail: Omit<ServiceDetail, "sources"> = {
     id: s.id,
     orgId: s.orgId,
@@ -206,12 +271,14 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       excerpt: d.excerpt,
       source: src(d.sourcePath),
     })),
+    ci: toCi(repo, s.workflows, runs),
     warnings,
   };
   const paths = new Set([
     ...detail.owners.map((o) => o.source.path),
     ...detail.dependencies.map((d) => d.source.path),
     ...detail.docs.map((d) => d.source.path),
+    ...detail.ci.map((w) => w.source.path),
   ]);
   return { ...detail, sources: [...paths].sort().map((p) => src(p)) };
 }
