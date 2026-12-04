@@ -1,0 +1,21 @@
+{
+  "name": "@catalog/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "sync": "node --env-file-if-exists=../../.env --import tsx src/main.ts sync",
+    "worker": "node --env-file-if-exists=../../.env --import tsx src/main.ts worker"
+  },
+  "dependencies": {
+    "@catalog/analyzers": "workspace:*",
+    "@catalog/db": "workspace:*",
+    "@catalog/github": "workspace:*",
+    "@catalog/shared": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
