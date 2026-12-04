@@ -16,6 +16,31 @@ export const ServicesQuerySchema = z.object({
 });
 export type ServicesQuery = z.infer<typeof ServicesQuerySchema>;
 
+/** The badge on a catalog row: see `ciBadge` (spec 05). */
+export const CiBadgeSchema = z.enum(["passing", "failing", "running"]);
+
+/** One GitHub Actions workflow covering a service, with its latest default-branch run. */
+export const CiWorkflowSchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  triggers: z.array(z.string()),
+  jobs: z.array(z.string()),
+  source: SourceSchema,
+  /** null until a GitHub sync has seen a run (always null for seeded orgs). */
+  run: z
+    .object({
+      state: z.enum(["passing", "failing", "running", "other"]),
+      status: z.string(),
+      conclusion: z.string().nullable(),
+      url: z.url({ protocol: /^https$/ }).nullable(),
+      runNumber: z.number().int(),
+      headSha: z.string(),
+      updatedAt: z.iso.datetime(),
+    })
+    .nullable(),
+});
+export type CiWorkflow = z.infer<typeof CiWorkflowSchema>;
+
 export const ServiceListItemSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -24,6 +49,7 @@ export const ServiceListItemSchema = z.object({
   language: z.string().nullable(),
   framework: z.string().nullable(),
   owners: z.array(z.string()),
+  ci: CiBadgeSchema.nullable(),
 });
 export type ServiceListItem = z.infer<typeof ServiceListItemSchema>;
 
@@ -75,6 +101,7 @@ export const ServiceDetailSchema = z.object({
   docs: z.array(
     z.object({ title: z.string(), path: z.string(), excerpt: z.string(), source: SourceSchema }),
   ),
+  ci: z.array(CiWorkflowSchema),
   /** Files the analyzers couldn't read (malformed manifests, bad CODEOWNERS lines). */
   warnings: z.array(z.object({ message: z.string(), source: SourceSchema })),
   /** Every file a fact on this page came from. */

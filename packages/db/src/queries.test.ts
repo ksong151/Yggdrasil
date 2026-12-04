@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { servicesWhere, toGraph, toWarnings } from "./queries";
+import { servicesWhere, toCi, toGraph, toWarnings } from "./queries";
 
 describe("servicesWhere", () => {
   it("scopes to the org with no filters", () => {
@@ -88,5 +88,77 @@ describe("toWarnings", () => {
     expect(toWarnings("r", [fact("warning", "go.mod", null, { message: "" })])[0]?.message).toBe(
       "unreadable file",
     );
+  });
+});
+
+describe("toCi", () => {
+  const workflow = (path: string, name = path) => ({
+    name,
+    path,
+    triggers: ["push"],
+    jobs: ["test"],
+    sourcePath: path,
+  });
+  const run = (
+    repo: string,
+    workflowPath: string,
+    conclusion: string | null,
+    status = "completed",
+  ) => ({
+    repo,
+    workflowPath,
+    runNumber: 7,
+    status,
+    conclusion,
+    headSha: "abc1234def",
+    url: "https://github.com/acme/storefront/actions/runs/1",
+    updatedAt: new Date("2026-12-01T14:03:00Z"),
+  });
+
+  it("joins workflows to runs by repo + path, sorted by path, null when no run", () => {
+    const ci = toCi(
+      "storefront",
+      [workflow(".github/workflows/release.yml"), workflow(".github/workflows/ci.yml", "Web CI")],
+      [
+        run("storefront", ".github/workflows/ci.yml", "failure"),
+        // Same file name in another repo: never joined.
+        run("other-repo", ".github/workflows/release.yml", "success"),
+      ],
+    );
+    expect(ci).toEqual([
+      {
+        name: "Web CI",
+        path: ".github/workflows/ci.yml",
+        triggers: ["push"],
+        jobs: ["test"],
+        source: { repo: "storefront", path: ".github/workflows/ci.yml", line: null },
+        run: {
+          state: "failing",
+          status: "completed",
+          conclusion: "failure",
+          url: "https://github.com/acme/storefront/actions/runs/1",
+          runNumber: 7,
+          headSha: "abc1234def",
+          updatedAt: "2026-12-01T14:03:00.000Z",
+        },
+      },
+      {
+        name: ".github/workflows/release.yml",
+        path: ".github/workflows/release.yml",
+        triggers: ["push"],
+        jobs: ["test"],
+        source: { repo: "storefront", path: ".github/workflows/release.yml", line: null },
+        run: null,
+      },
+    ]);
+  });
+
+  it("marks a run that hasn't finished as running", () => {
+    const [w] = toCi(
+      "r",
+      [workflow(".github/workflows/ci.yml")],
+      [run("r", ".github/workflows/ci.yml", null, "in_progress")],
+    );
+    expect(w?.run?.state).toBe("running");
   });
 });
