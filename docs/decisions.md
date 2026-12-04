@@ -261,3 +261,23 @@ Newest last. Each entry: context, decision, alternatives considered.
   row); matching paths filters with a full glob engine (the literal prefix is
   enough to say which package folder a filter points into, and errs towards
   showing a workflow).
+
+## 17. Blast radius from stored edges; CI filter in memory; worker as an opt-in Compose profile
+
+- **Date**: 2026-12-04
+- **Context**: Spec 06 adds a transitive "what breaks if this breaks" list, a CI
+  status filter, and the sync worker to the production stack.
+- **Decision**: The blast radius is a breadth-first walk over the org's internal
+  `Dependency` rows at request time (a pure function in `@catalog/shared`), not a
+  stored table: orgs have a few hundred edges at most, and it can't go stale.
+  Dev dependencies count, since a broken shared package breaks its dependents'
+  builds. The CI filter loads the matching services and filters by badge in
+  memory, because the badge comes from a `Workflow`→`CiRun` join with no foreign
+  key; unfiltered lists still page in SQL. The worker is a Compose service under
+  profile `github`, so the default stack needs no GitHub App, with the private key
+  mounted as a Compose secret (not an env value, not in the image) and the
+  process running as uid 1000.
+- **Alternatives**: a recursive CTE for the blast radius (faster at scale, harder
+  to test and to make deterministic); storing each service's badge on `Service`
+  (SQL filtering, but another thing the sync must keep in step); a separate
+  worker image (smaller, but a second build target to maintain for one process).

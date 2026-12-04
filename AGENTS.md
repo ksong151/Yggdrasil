@@ -39,7 +39,7 @@ GitHub org ──> worker (runs analyzers) ──> Postgres ──> Next.js web 
 | `fixtures/orgs/` | Fake org repos used by tests and `pnpm seed` |
 | `scripts/` | Setup and screenshot scripts (not app code) |
 | `docs/alpha/` | Alpha screenshots and `RUN_LOCALLY.md` |
-| `deploy/` | Production Compose stack (`Dockerfile` at the root); see `deploy/README.md` |
+| `deploy/` | Production Compose stack (`Dockerfile` at the root; the sync worker is profile `github`); see `deploy/README.md` |
 | `docs/specs/` | One spec per feature (`NN-<slug>.md`) |
 | `docs/decisions.md` | Decision log |
 | `docs/ai-usage-log.md` | Log of notable AI-tool moments |
@@ -89,8 +89,8 @@ One row per route; `add-endpoint` appends here.
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
 | GET | `/api/health` | **public** (healthchecks) | `{ status: "ok" }` 200, or 503 when Postgres is down |
-| GET | `/api/orgs/[orgId]/services?q&owner&language&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`; each item has a `ci` badge or null) |
-| GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, CI workflows with their latest run, sources) |
+| GET | `/api/orgs/[orgId]/services?q&owner&language&ci&page` | session + member | `ServiceList` (`{ items, total, page, pageSize }`; each item has a `ci` badge or null; `ci=passing\|failing\|running\|none` filters by it) |
+| GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, blast radius, docs, CI workflows with their latest run, sources) |
 | GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
 | POST | `/api/orgs/[orgId]/sync` | session + member | 202 `SyncQueued` (`{ jobId, alreadyQueued }`); 409 if the org isn't connected to GitHub |
 | POST | `/api/github/webhook` | public, HMAC (`GITHUB_WEBHOOK_SECRET`) | 202 `{ queued: true }` for a default-branch push, install, or repo-access change; 200 for ignored events and uninstalls (which disconnect the org); 401 bad signature, 400 bad JSON/shape, 413 over 5 MB |
