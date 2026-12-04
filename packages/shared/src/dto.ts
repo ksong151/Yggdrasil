@@ -109,3 +109,7 @@ export const GraphSchema = z.object({
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
 export type Graph = z.infer<typeof GraphSchema>;
+
+/** POST /api/orgs/:orgId/sync (202). */
+export const SyncQueuedSchema = z.object({ jobId: z.string(), alreadyQueued: z.boolean() });
+export type SyncQueued = z.infer<typeof SyncQueuedSchema>;

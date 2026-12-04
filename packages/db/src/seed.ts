@@ -7,6 +7,7 @@ import { loadOrg } from "@catalog/analyzers/load";
 import { prisma } from "./client";
 import { DEMO_ORG as ORG, DEMO_USER } from "./demo";
 import { toRows } from "./rows";
+import { writeOrgRows } from "./write";
 
 async function main(): Promise<void> {
   const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../fixtures");
@@ -21,28 +22,7 @@ async function main(): Promise<void> {
   await prisma.$transaction(
     async (tx) => {
       await tx.org.upsert({ where: { id: ORG.id }, create: rows.org, update: { name: ORG.name } });
-      // Derived rows are rebuilt from scratch; services and repos are upserted so ids stay stable.
-      await tx.service.deleteMany({
-        where: { orgId: ORG.id, id: { notIn: rows.services.map((s) => s.id) } },
-      });
-      await tx.repo.deleteMany({
-        where: { orgId: ORG.id, id: { notIn: rows.repos.map((r) => r.id) } },
-      });
-      const serviceIds = rows.services.map((s) => s.id);
-      await tx.fact.deleteMany({ where: { serviceId: { in: serviceIds } } });
-      await tx.owner.deleteMany({ where: { serviceId: { in: serviceIds } } });
-      await tx.dependency.deleteMany({ where: { serviceId: { in: serviceIds } } });
-      await tx.doc.deleteMany({ where: { serviceId: { in: serviceIds } } });
-      for (const r of rows.repos) {
-        await tx.repo.upsert({ where: { id: r.id }, create: r, update: r });
-      }
-      for (const s of rows.services) {
-        await tx.service.upsert({ where: { id: s.id }, create: s, update: s });
-      }
-      await tx.fact.createMany({ data: rows.facts });
-      await tx.owner.createMany({ data: rows.owners });
-      await tx.dependency.createMany({ data: rows.dependencies });
-      await tx.doc.createMany({ data: rows.docs });
+      await writeOrgRows(tx, rows);
 
       const user = await tx.user.upsert({
         where: { email: DEMO_USER.email },

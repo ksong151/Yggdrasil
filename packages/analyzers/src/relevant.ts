@@ -1,0 +1,26 @@
+// Which repo files the analyzers need, so a sync can fetch only those (spec 02).
+// Kept next to the analyzers: relevant.test.ts proves that analyzing only these
+// files gives exactly the same result as analyzing every file.
+import { CODEOWNERS_PATHS } from "./owners";
+import { MANIFEST_FILES } from "./manifests";
+import { isSkippedPath } from "./paths";
+import { EXTENSIONS } from "./stack";
+
+/**
+ * - "content": an analyzer reads the file's text (CODEOWNERS, manifests, Markdown).
+ * - "path": only the path matters (source files counted for the language, tsconfig.json).
+ * - null: no analyzer looks at it.
+ */
+export type FileNeed = "content" | "path" | null;
+
+export function fileNeed(path: string): FileNeed {
+  if (CODEOWNERS_PATHS.includes(path)) return "content";
+  const file = path.split("/").pop() ?? "";
+  if (path === "pnpm-workspace.yaml") return "content";
+  if (isSkippedPath(path)) return null;
+  if ((MANIFEST_FILES as readonly string[]).includes(file)) return "content";
+  if (/\.mdx?$/i.test(file)) return "content";
+  if (file === "tsconfig.json") return "path";
+  // Same extension rule as the stack analyzer's language count.
+  return EXTENSIONS.has(path.split(".").pop() ?? "") ? "path" : null;
+}

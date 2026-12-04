@@ -8,14 +8,20 @@ datasource db {
 }
 
 model Org {
-  id          String       @id // slug, e.g. "acme"
-  name        String
+  id                   String         @id // slug, e.g. "acme"
+  name                 String
   /// GitHub's numeric org id, set when the org is connected (spec 02). Sign-in
   /// matches on this, never on the login, because org logins can be re-registered.
-  githubOrgId String?      @unique
-  repos       Repo[]
-  services    Service[]
-  memberships Membership[]
+  githubOrgId          String?        @unique
+  /// The GitHub App installation that syncs this org (spec 02).
+  githubInstallationId String?
+  /// Hash of the rows the last sync wrote; an unchanged sync writes nothing.
+  syncHash             String?
+  syncedAt             DateTime?
+  repos                Repo[]
+  services             Service[]
+  memberships          Membership[]
+  snapshots            SyncSnapshot[]
 }
 
 model Repo {
@@ -126,4 +132,36 @@ model Membership {
   role   String @default("member")
 
   @@id([userId, orgId])
+}
+
+/// The analyzer-relevant files of a repo as last fetched from GitHub, so an
+/// unchanged repo (tree 304) can be re-analyzed without refetching (spec 02).
+model SyncSnapshot {
+  orgId    String
+  org      Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  repo     String
+  etag     String?
+  treeSha  String?
+  /// path -> { sha, content } ("" content for path-only files)
+  files    Json
+  /// Fetch warnings (e.g. skipped large files)
+  warnings Json
+
+  @@id([orgId, repo])
+}
+
+/// Postgres-backed sync queue (claimed with FOR UPDATE SKIP LOCKED; no Redis).
+model SyncJob {
+  id             String    @id @default(cuid())
+  installationId String
+  reason         String // poll | api | webhook:push | ...
+  status         String    @default("queued") // queued | running | done | failed
+  attempts       Int       @default(0)
+  error          String?
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([installationId, status])
 }

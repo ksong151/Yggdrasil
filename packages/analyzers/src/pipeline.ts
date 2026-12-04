@@ -15,7 +15,7 @@ export interface AnalyzedService extends DiscoveredService {
 export interface OrgAnalysis {
   services: AnalyzedService[];
   edges: InternalEdge[];
-  /** Repo-level warnings (also attached to each of that repo's services). */
+  /** Repo-level warnings, including fetch warnings (also attached to each of that repo's services). */
   warnings: AnalyzerWarning[];
 }
 
@@ -48,9 +48,10 @@ export function analyzeOrg(repos: readonly RepoSnapshot[]): OrgAnalysis {
   const discovered: DiscoveredService[] = [];
   for (const repo of [...repos].sort((a, b) => byCodePoint(a.metadata.name, b.metadata.name))) {
     const result = discoverServices(repo);
+    const repoLevel = [...(repo.warnings ?? []), ...result.warnings];
     discovered.push(...result.services);
-    warnings.push(...result.warnings);
-    repoWarnings.set(repo.metadata.name, result.warnings);
+    warnings.push(...repoLevel);
+    repoWarnings.set(repo.metadata.name, repoLevel);
   }
 
   const filesByRepo = new Map(repos.map((r) => [r.metadata.name, r.files]));

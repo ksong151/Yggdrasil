@@ -3,7 +3,8 @@ import type { AnalyzerResult, AnalyzerWarning, Ecosystem, Fact, RepoFiles } from
 import { manifestsAt, type Manifest } from "./manifests";
 import { byCodePoint, filesUnder, joinRoot } from "./paths";
 
-const EXTENSIONS = new Map([
+/** File extension -> language, for counting source files. */
+export const EXTENSIONS = new Map([
   ["ts", "TypeScript"],
   ["tsx", "TypeScript"],
   ["js", "JavaScript"],
