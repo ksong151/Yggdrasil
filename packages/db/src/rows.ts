@@ -16,6 +16,7 @@ export interface OrgRows {
   owners: Prisma.OwnerCreateManyInput[];
   dependencies: Prisma.DependencyCreateManyInput[];
   docs: Prisma.DocCreateManyInput[];
+  workflows: Prisma.WorkflowCreateManyInput[];
 }
 
 export const serviceId = (orgId: string, slug: string) => `${orgId}.${slug}`;
@@ -36,6 +37,7 @@ export function toRows(org: OrgInput, repos: RepoMetadata[], analysis: OrgAnalys
     owners: [],
     dependencies: [],
     docs: [],
+    workflows: [],
   };
   // Every dependency row is checked against every published package (not just one per edge).
   const publisherOf = packagePublishers(
@@ -99,6 +101,15 @@ export function toRows(org: OrgInput, repos: RepoMetadata[], analysis: OrgAnalys
           title: f.title,
           path: f.path,
           excerpt: f.excerpt,
+          sourcePath: source.path,
+        });
+      } else if (f.kind === "workflow") {
+        rows.workflows.push({
+          serviceId: id,
+          name: f.name,
+          path: f.path,
+          triggers: f.triggers,
+          jobs: f.jobs,
           sourcePath: source.path,
         });
       }

@@ -22,6 +22,7 @@ model Org {
   services             Service[]
   memberships          Membership[]
   snapshots            SyncSnapshot[]
+  ciRuns               CiRun[]
 }
 
 model Repo {
@@ -51,6 +52,7 @@ model Service {
   facts        Fact[]
   owners       Owner[]
   docs         Doc[]
+  workflows    Workflow[]
   dependencies Dependency[] @relation("DependencyFrom")
   dependents   Dependency[] @relation("DependencyTo")
 
@@ -113,6 +115,41 @@ model Doc {
   @@index([serviceId])
 }
 
+/// A GitHub Actions workflow that runs for a service (spec 05), from the workflows analyzer.
+model Workflow {
+  id         String   @id @default(cuid())
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  name       String
+  path       String // ".github/workflows/ci.yml"; joins to CiRun.workflowPath
+  triggers   String[]
+  jobs       String[]
+  sourcePath String
+
+  @@index([serviceId])
+}
+
+/// The latest default-branch run of each workflow file, from the GitHub sync
+/// (spec 05). Not derived from repo files, so it isn't part of Org.syncHash.
+model CiRun {
+  orgId        String
+  org          Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  repo         String
+  workflowPath String
+  workflowName String
+  runId        String // GitHub run ids outgrow Int
+  runNumber    Int
+  status       String // queued | in_progress | completed | ...
+  conclusion   String? // success | failure | cancelled | ... (null until completed)
+  event        String
+  headSha      String
+  /// https:// only; anything else is stored as null
+  url          String?
+  updatedAt    DateTime
+
+  @@id([orgId, repo, workflowPath])
+}
+
 model User {
   id          String       @id @default(cuid())
   /// Only the seeded demo user has one; GitHub sign-in doesn't store emails.
@@ -148,6 +185,8 @@ model SyncSnapshot {
   files        Json
   /// Fetch warnings (e.g. skipped large files)
   warnings     Json
+  /// ETag of the last workflow-runs response, so unchanged runs cost a 304
+  ciEtag       String?
 
   @@id([orgId, repo])
 }

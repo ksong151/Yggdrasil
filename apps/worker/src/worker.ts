@@ -19,9 +19,12 @@ export interface WorkerOptions extends SyncDeps {
 
 export function describeSync(s: SyncSummary): string {
   const failed = s.failed.length ? `, ${s.failed.length} failed` : "";
+  const ci =
+    (s.ci.updated ? `, CI runs updated in ${s.ci.updated} repos` : "") +
+    (s.ci.unavailable ? `, CI status unavailable in ${s.ci.unavailable} repos` : "");
   return (
     `synced ${s.orgId}: ${s.repos} repos (${s.unchanged} unchanged${failed}), ` +
-    `${s.services} services${s.wroteRows ? "" : ", no changes"}`
+    `${s.services} services${s.wroteRows ? "" : ", no changes"}${ci}`
   );
 }
 

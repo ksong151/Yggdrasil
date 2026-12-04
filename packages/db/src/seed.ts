@@ -54,7 +54,7 @@ async function main(): Promise<void> {
   console.info(
     `Seeded ${ORG.id}: ${rows.repos.length} repos, ${rows.services.length} services, ` +
       `${rows.owners.length} owners, ${rows.dependencies.length} dependencies ` +
-      `(${analysis.edges.length} internal), ${rows.docs.length} docs, ${warnings} warnings.`,
+      `(${analysis.edges.length} internal), ${rows.docs.length} docs, ${rows.workflows.length} workflows, ${warnings} warnings.`,
   );
 }
 

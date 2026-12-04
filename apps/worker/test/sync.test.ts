@@ -217,3 +217,114 @@ describe("syncInstallation against a fake GitHub serving the acme fixtures", () 
     expect(store.rows.get("acme")).toEqual(seedRows());
   });
 });
+
+describe("CI runs (spec 05)", () => {
+  const runsRequests = (fake: { requests: FakeRequest[] }) =>
+    fake.requests.filter((r) => r.path.includes("/actions/runs"));
+
+  /** acme on the fake GitHub with a few runs on the default branch. */
+  function withRuns() {
+    const env = acmeOnFakeGitHub();
+    const { fake } = env;
+    fake.addRun("inventory-service", { path: ".github/workflows/ci.yaml", name: "CI" });
+    fake.addRun("inventory-service", {
+      path: ".github/workflows/ci.yaml",
+      name: "CI",
+      conclusion: "failure",
+    });
+    fake.addRun("storefront", { path: ".github/workflows/ci.yml", name: "Web CI" });
+    fake.addRun("storefront", { path: ".github/workflows/checkout-api.yml", name: "Checkout API" });
+    // Not on the default branch, and not a workflow file in the repo: neither is kept.
+    fake.addRun("storefront", { path: ".github/workflows/ci.yml", head_branch: "feature" });
+    fake.addRun("storefront", { path: "dynamic/dependabot/dependabot-updates" });
+    const store = new MemoryStore();
+    const sync = () => syncInstallation({ github: env.github, store }, INSTALLATION_ID);
+    const runs = (repo: string) =>
+      (store.ciRuns.get("acme")?.get(repo) ?? []).map(
+        (r) => `${r.path}#${r.runNumber}:${r.conclusion}`,
+      );
+    return { ...env, store, sync, runs };
+  }
+
+  it("stores the latest default-branch run per workflow file, asking only repos with workflows", async () => {
+    const { fake, sync, runs, store } = withRuns();
+    const summary = await sync();
+    expect(summary.ci).toEqual({ updated: 2, unavailable: 0 });
+    expect(runs("inventory-service")).toEqual([".github/workflows/ci.yaml#2:failure"]);
+    expect(runs("storefront")).toEqual([
+      ".github/workflows/checkout-api.yml#1:success",
+      ".github/workflows/ci.yml#1:success",
+    ]);
+    expect(runsRequests(fake).map((r) => r.path)).toEqual([
+      "/repos/acme/inventory-service/actions/runs?branch=main&exclude_pull_requests=true&per_page=100",
+      "/repos/acme/storefront/actions/runs?branch=main&exclude_pull_requests=true&per_page=100",
+    ]);
+    expect([...(store.ciRuns.get("acme")?.keys() ?? [])].sort()).toEqual([
+      "inventory-service",
+      "storefront",
+    ]);
+  });
+
+  it("re-syncs unchanged runs with a 304 and keeps them", async () => {
+    const { fake, sync, runs } = withRuns();
+    await sync();
+    const before = fake.requests.length;
+    const summary = await sync();
+    expect(summary).toMatchObject({ wroteRows: false, ci: { updated: 0, unavailable: 0 } });
+    expect(runsRequests({ requests: fake.requests.slice(before) }).map((r) => r.status)).toEqual([
+      304, 304,
+    ]);
+    expect(runs("inventory-service")).toEqual([".github/workflows/ci.yaml#2:failure"]);
+  });
+
+  it("picks up a new run even when no file changed (no catalog rows rewritten)", async () => {
+    const { fake, sync, runs } = withRuns();
+    await sync();
+    fake.addRun("inventory-service", { path: ".github/workflows/ci.yaml", name: "CI" });
+    const summary = await sync();
+    expect(summary).toMatchObject({ unchanged: 13, wroteRows: false, ci: { updated: 1 } });
+    expect(runs("inventory-service")).toEqual([".github/workflows/ci.yaml#3:success"]);
+  });
+
+  it("warns and keeps the stored runs when the App lacks Actions: Read (403)", async () => {
+    const { fake, sync, runs, store } = withRuns();
+    await sync();
+    fake.forbidActions.add("*");
+    fake.addRun("inventory-service", { path: ".github/workflows/ci.yaml" });
+    const summary = await sync();
+    expect(summary).toMatchObject({ failed: [], ci: { updated: 0, unavailable: 2 } });
+    expect(runs("inventory-service")).toEqual([".github/workflows/ci.yaml#2:failure"]);
+    const warned = store.rows
+      .get("acme")!
+      .facts.filter(
+        (f) =>
+          f.kind === "warning" &&
+          (f.data as { message: string }).message ===
+            "CI status unavailable: the GitHub App needs the Actions: Read permission",
+      )
+      .map((f) => f.serviceId)
+      .sort();
+    expect(warned).toEqual([
+      "acme.cart-widget",
+      "acme.checkout-api",
+      "acme.inventory-service",
+      "acme.storefront-web",
+    ]);
+  });
+
+  it("drops runs of deleted workflow files, and all runs once a repo has none", async () => {
+    const { fake, sync, runs } = withRuns();
+    await sync();
+    fake.setFile("storefront", ".github/workflows/checkout-api.yml", null);
+    fake.setFile("inventory-service", ".github/workflows/ci.yaml", null);
+    await sync();
+    expect(runs("storefront")).toEqual([".github/workflows/ci.yml#1:success"]);
+    expect(runs("inventory-service")).toEqual([]);
+    // With no workflow files left, inventory-service isn't asked again.
+    const before = fake.requests.length;
+    await sync();
+    expect(
+      runsRequests({ requests: fake.requests.slice(before) }).map((r) => r.path.split("/")[3]),
+    ).toEqual(["storefront"]);
+  });
+});

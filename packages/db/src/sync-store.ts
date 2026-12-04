@@ -24,6 +24,29 @@ export interface StoredSnapshot {
   files: Record<string, SnapshotFile>;
   /** Fetch warnings, e.g. a skipped 2 MB README. */
   warnings: AnalyzerWarning[];
+  /** ETag of the last workflow-runs response (spec 05); saved only through `ci`. */
+  ciEtag: string | null;
+}
+
+/** A workflow run as stored in CiRun (same shape as @catalog/github's WorkflowRun). */
+export interface CiRunInput {
+  id: string;
+  name: string;
+  path: string;
+  runNumber: number;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  headSha: string;
+  url: string | null;
+  updatedAt: string;
+}
+
+/** A repo whose runs were fetched fresh this sync: its stored runs are replaced. */
+export interface RepoCiRuns {
+  repo: string;
+  etag: string | null;
+  runs: CiRunInput[];
 }
 
 export interface GitHubAccount {
@@ -39,6 +62,8 @@ export interface SaveSyncInput {
   rows: OrgRows;
   /** Hash of `rows`; when it matches the last sync, no catalog rows are written. */
   hash: string;
+  /** Repos whose CI runs changed (spec 05); runs of repos not listed are kept. */
+  ci: RepoCiRuns[];
 }
 
 export interface SyncStore {
@@ -126,19 +151,20 @@ async function loadSnapshots(orgId: string): Promise<StoredSnapshot[]> {
     rulesVersion: r.rulesVersion,
     files: r.files as unknown as Record<string, SnapshotFile>,
     warnings: r.warnings as unknown as AnalyzerWarning[],
+    ciEtag: r.ciEtag,
   }));
 }
 
-async function saveSync({ org, snapshots, rows, hash }: SaveSyncInput) {
+async function saveSync({ org, snapshots, rows, hash, ci }: SaveSyncInput) {
   return prisma.$transaction(
     async (tx) => {
       // Serialize writes per org: overlapping syncs (two workers, or `pnpm sync`
       // next to `pnpm worker`) would otherwise interleave deletes and inserts.
       await tx.$queryRaw`SELECT id FROM "Org" WHERE id = ${org.id} FOR UPDATE`;
       const current = await tx.org.findUniqueOrThrow({ where: { id: org.id } });
-      await tx.syncSnapshot.deleteMany({
-        where: { orgId: org.id, repo: { notIn: snapshots.map((s) => s.repo) } },
-      });
+      const present = snapshots.map((s) => s.repo);
+      await tx.syncSnapshot.deleteMany({ where: { orgId: org.id, repo: { notIn: present } } });
+      await tx.ciRun.deleteMany({ where: { orgId: org.id, repo: { notIn: present } } });
       for (const s of snapshots.filter((x) => x.changed)) {
         const data = {
           etag: s.etag,
@@ -151,6 +177,30 @@ async function saveSync({ org, snapshots, rows, hash }: SaveSyncInput) {
           where: { orgId_repo: { orgId: org.id, repo: s.repo } },
           create: { orgId: org.id, repo: s.repo, ...data },
           update: data,
+        });
+      }
+      // CI runs change without any file changing, so they're written outside the hash.
+      for (const c of ci) {
+        await tx.ciRun.deleteMany({ where: { orgId: org.id, repo: c.repo } });
+        await tx.ciRun.createMany({
+          data: c.runs.map((r) => ({
+            orgId: org.id,
+            repo: c.repo,
+            workflowPath: r.path,
+            workflowName: r.name,
+            runId: r.id,
+            runNumber: r.runNumber,
+            status: r.status,
+            conclusion: r.conclusion,
+            event: r.event,
+            headSha: r.headSha,
+            url: r.url,
+            updatedAt: new Date(r.updatedAt),
+          })),
+        });
+        await tx.syncSnapshot.updateMany({
+          where: { orgId: org.id, repo: c.repo },
+          data: { ciEtag: c.etag },
         });
       }
       const wroteRows = current.syncHash !== hash;

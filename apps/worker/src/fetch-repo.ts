@@ -65,6 +65,7 @@ export async function fetchRepo(
       rulesVersion: FILE_RULES_VERSION,
       files,
       warnings,
+      ciEtag: prev?.ciEtag ?? null,
     },
     changed: true,
   };

@@ -16,6 +16,7 @@ export async function writeOrgRows(tx: Prisma.TransactionClient, rows: OrgRows):
   await tx.owner.deleteMany({ where: { serviceId: { in: serviceIds } } });
   await tx.dependency.deleteMany({ where: { serviceId: { in: serviceIds } } });
   await tx.doc.deleteMany({ where: { serviceId: { in: serviceIds } } });
+  await tx.workflow.deleteMany({ where: { serviceId: { in: serviceIds } } });
   for (const r of rows.repos) {
     await tx.repo.upsert({ where: { id: r.id }, create: r, update: r });
   }
@@ -26,4 +27,5 @@ export async function writeOrgRows(tx: Prisma.TransactionClient, rows: OrgRows):
   await tx.owner.createMany({ data: rows.owners });
   await tx.dependency.createMany({ data: rows.dependencies });
   await tx.doc.createMany({ data: rows.docs });
+  await tx.workflow.createMany({ data: rows.workflows });
 }

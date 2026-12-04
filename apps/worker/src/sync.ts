@@ -2,14 +2,18 @@
 // run the same pipeline as `pnpm seed` (analyzeOrg + toRows), and write rows.
 import { createHash } from "node:crypto";
 import { analyzeOrg, type RepoSnapshot } from "@catalog/analyzers";
-import type { StoredSnapshot, SyncStore } from "@catalog/db";
+import type { RepoCiRuns, StoredSnapshot, SyncStore } from "@catalog/db";
 import { toRows } from "@catalog/db/rows";
 import type { GitHubApp } from "@catalog/github";
-import { byCodePoint } from "./order";
+import { fetchCi } from "./fetch-ci";
 import { fetchRepo } from "./fetch-repo";
+import { byCodePoint } from "./order";
 
 export interface SyncDeps {
-  github: Pick<GitHubApp, "getInstallation" | "listRepos" | "getTree" | "getBlob">;
+  github: Pick<
+    GitHubApp,
+    "getInstallation" | "listRepos" | "getTree" | "getBlob" | "listWorkflowRuns"
+  >;
   store: SyncStore;
 }
 
@@ -22,6 +26,8 @@ export interface SyncSummary {
   services: number;
   /** False when nothing changed, so no catalog rows were rewritten. */
   wroteRows: boolean;
+  /** Repos whose CI runs were rewritten, and whose runs couldn't be fetched (spec 05). */
+  ci: { updated: number; unavailable: number };
 }
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -47,7 +53,9 @@ export async function syncInstallation(
   const snapshots: (StoredSnapshot & { changed: boolean })[] = [];
   const inputs: RepoSnapshot[] = [];
   const failed: SyncSummary["failed"] = [];
+  const ci: RepoCiRuns[] = [];
   let unchanged = 0;
+  let ciUnavailable = 0;
 
   // One repo at a time keeps us well inside GitHub's secondary rate limits.
   for (const repo of repos) {
@@ -61,7 +69,16 @@ export async function syncInstallation(
       const { snapshot, changed } = await fetchRepo(github, installationId, repo, prev);
       if (!changed) unchanged++;
       snapshots.push({ ...snapshot, changed });
-      inputs.push({ metadata, files: toFiles(snapshot), warnings: snapshot.warnings });
+      const runs = await fetchCi(github, installationId, repo, snapshot, changed, prev);
+      if (runs.kind === "fetched") ci.push(runs.update);
+      if (runs.kind === "unavailable") ciUnavailable++;
+      inputs.push({
+        metadata,
+        files: toFiles(snapshot),
+        // A CI warning is shown with the repo's services but never stored in its snapshot.
+        warnings:
+          runs.kind === "unavailable" ? [...snapshot.warnings, runs.warning] : snapshot.warnings,
+      });
     } catch (err) {
       // A failing repo never blocks the others; it keeps its last good files, if any.
       const error = errorMessage(err);
@@ -88,7 +105,7 @@ export async function syncInstallation(
     analysis,
   );
   const hash = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
-  const { wroteRows } = await store.saveSync({ org, snapshots, rows, hash });
+  const { wroteRows } = await store.saveSync({ org, snapshots, rows, hash, ci });
   return {
     orgId: org.id,
     repos: repos.length,
@@ -96,5 +113,6 @@ export async function syncInstallation(
     failed,
     services: rows.services.length,
     wroteRows,
+    ci: { updated: ci.length, unavailable: ciUnavailable },
   };
 }
