@@ -59,6 +59,35 @@ describe("SyncStatus (spec 06)", () => {
     );
   });
 
+  it("says the sync was queued when a 202 has an unexpected body", async () => {
+    respond(202, { queued: "yes" });
+    render(<SyncStatus orgId="acme" syncedAt={null} connected />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    });
+    expect(screen.getByRole("status").textContent).toBe(
+      "Sync queued. Refresh in a minute to see changes.",
+    );
+  });
+
+  it("falls back to the status code when the error has no message", async () => {
+    respond(500, { nope: true });
+    render(<SyncStatus orgId="acme" syncedAt={null} connected />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe("Sync failed (500)");
+  });
+
+  it("says when the server can't be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<SyncStatus orgId="acme" syncedAt={null} connected />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't reach the server.");
+  });
+
   it("disables the button while the request is in flight", async () => {
     let resolve: (r: Response) => void = () => undefined;
     fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));

@@ -28,12 +28,14 @@ export function SyncStatus({ orgId, syncedAt, connected }: Props) {
       const res = await fetch(`/api/orgs/${encodeURIComponent(orgId)}/sync`, { method: "POST" });
       const body: unknown = await res.json().catch(() => null);
       if (res.status === 202) {
-        const queued = SyncQueuedSchema.parse(body);
+        // The server answered, so an unexpected body still means "queued", not a network error.
+        const queued = SyncQueuedSchema.safeParse(body);
         setState({
           kind: "done",
-          message: queued.alreadyQueued
-            ? "A sync is already queued."
-            : "Sync queued. Refresh in a minute to see changes.",
+          message:
+            queued.success && queued.data.alreadyQueued
+              ? "A sync is already queued."
+              : "Sync queued. Refresh in a minute to see changes.",
         });
         return;
       }
