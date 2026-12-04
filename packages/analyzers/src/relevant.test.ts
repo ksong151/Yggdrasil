@@ -61,6 +61,6 @@ describe("fileNeed", () => {
     const all = acmeRepos().flatMap((r) => Object.keys(r.files));
     const kept = acmeRepos().flatMap((r) => Object.keys(onlyRelevant(r.files)));
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.length).toBeLessThanOrEqual(all.length);
+    expect(kept.length).toBeLessThan(all.length);
   });
 });

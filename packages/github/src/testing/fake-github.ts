@@ -80,6 +80,13 @@ export class FakeGitHub {
     else repo.files[path] = content;
   }
 
+  /** Take a repo away from its installation (e.g. the App's access was narrowed). */
+  removeRepo(repoName: string): void {
+    for (const inst of this.opts.installations) {
+      inst.repos = inst.repos.filter((r) => r.name !== repoName);
+    }
+  }
+
   /** Requests whose path starts with `prefix` (query string included). */
   requestsTo(prefix: string): FakeRequest[] {
     return this.requests.filter((r) => r.path.startsWith(prefix));

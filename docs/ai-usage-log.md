@@ -213,3 +213,10 @@ Entry format:
 - Outcome: worked first try, then mutation-checked: removing blob reuse or the failed-repo fallback each made a test fail, so the green run wasn't vacuous.
 - Human intervention: Karl created the test org and GitHub App and sent the (non-secret) installation and org ids. The private key never left his machine, which is why the real-org run is his step.
 - Notable: The new container's git identity defaulted to "Claude"; caught on the first local commit and amended before anything was pushed. Also caught a mutation experiment I'd left in an untracked file (`git checkout` can't restore untracked files) before committing.
+
+### 2026-12-04 — Reviewer subagent on the sync worker, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 1 must fix, 10 should fix. The must fix: two syncs of the same org could overlap (a second queued job, `pnpm sync` beside `pnpm worker`, or a stale-job requeue shorter than a rate-limit wait) and duplicate rows. Fixed with an org row lock in the write transaction, a queue that won't claim a second job for an installation with one running, and a 2-hour stale threshold. Also: snapshots record the file-rules version, the seed and a sync can no longer share the `acme` org, queue errors no longer kill the worker, one bad installation no longer stops `pnpm sync`, webhook input/output go through zod, uninstalls disconnect the org, and tests now cover repo removal and check every fetched blob against `fileNeed`.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: The new concurrency test was mutation-checked: deleting the `FOR UPDATE` line makes it fail. Declined the suggestion to split into four PRs; tonight's deadline and one reviewable feature outweigh it, and the commits are already split by layer.

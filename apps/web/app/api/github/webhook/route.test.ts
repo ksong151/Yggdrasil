@@ -25,6 +25,7 @@ describe("POST /api/github/webhook", () => {
   beforeEach(() => {
     vi.stubEnv("GITHUB_WEBHOOK_SECRET", SECRET);
     db.enqueueSync.mockClear();
+    db.disconnectInstallation.mockClear();
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -74,13 +75,39 @@ describe("POST /api/github/webhook", () => {
     expect(db.enqueueSync).not.toHaveBeenCalled();
   });
 
-  it("queues a sync when the App is installed, but not when it's removed", async () => {
+  it("queues a sync when the App is installed, and disconnects the org when it's removed", async () => {
     const created = JSON.stringify({ action: "created", installation: { id: 7 } });
     const deleted = JSON.stringify({ action: "deleted", installation: { id: 7 } });
     const h = (b: string) => ({ "x-github-event": "installation", "x-hub-signature-256": sign(b) });
     expect((await call(created, h(created))).status).toBe(202);
-    expect((await call(deleted, h(deleted))).status).toBe(200);
+    const res = await call(deleted, h(deleted));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ queued: false, disconnected: true });
     expect(db.enqueueSync).toHaveBeenCalledTimes(1);
+    expect(db.disconnectInstallation).toHaveBeenCalledWith("7");
+  });
+
+  it("queues a sync when repos are added to or removed from the installation", async () => {
+    const b = JSON.stringify({ action: "added", installation: { id: 7 } });
+    const res = await call(b, {
+      "x-github-event": "installation_repositories",
+      "x-hub-signature-256": sign(b),
+    });
+    expect(res.status).toBe(202);
+    expect(db.enqueueSync).toHaveBeenCalledWith("7", "webhook:installation_repositories");
+  });
+
+  it("returns 400 for a signed payload with the wrong shape", async () => {
+    const b = JSON.stringify({ installation: { id: "7" } });
+    const res = await call(b, { "x-github-event": "push", "x-hub-signature-256": sign(b) });
+    expect(res.status).toBe(400);
+    expect(db.enqueueSync).not.toHaveBeenCalled();
+  });
+
+  it("returns 413 for an oversized body before checking anything else", async () => {
+    const big = "x".repeat(5 * 1024 * 1024 + 1);
+    const res = await call(big, { "x-github-event": "push", "x-hub-signature-256": sign(big) });
+    expect(res.status).toBe(413);
   });
 
   it("returns 400 for a signed body that isn't JSON", async () => {

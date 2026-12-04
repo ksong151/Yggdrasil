@@ -1,6 +1,12 @@
 // `pnpm sync`: sync every installation of the GitHub App once, then exit.
 // `pnpm worker`: run the queue + polling loop until Ctrl-C.
-import { prisma, prismaSyncQueue, prismaSyncStore, requeueStaleSyncJobs } from "@catalog/db";
+import {
+  prisma,
+  prismaSyncQueue,
+  prismaSyncStore,
+  requeueStaleSyncJobs,
+  STALE_SYNC_JOB_MS,
+} from "@catalog/db";
 import { GitHubApp } from "@catalog/github";
 import { loadConfig } from "./config";
 import { syncInstallation } from "./sync";
@@ -30,10 +36,16 @@ async function main(command: string | undefined): Promise<number> {
     }
     let failures = 0;
     for (const id of ids) {
-      const summary = await syncInstallation({ github, store: prismaSyncStore }, id);
-      console.info(describeSync(summary));
-      for (const f of summary.failed) console.error(`  ${f.repo}: ${f.error}`);
-      failures += summary.failed.length;
+      // One broken installation (suspended, removed) doesn't stop the others.
+      try {
+        const summary = await syncInstallation({ github, store: prismaSyncStore }, id);
+        console.info(describeSync(summary));
+        for (const f of summary.failed) console.error(`  ${f.repo}: ${f.error}`);
+        failures += summary.failed.length;
+      } catch (err) {
+        console.error(`installation ${id}: ${err instanceof Error ? err.message : String(err)}`);
+        failures++;
+      }
     }
     console.info("Done. Sign in with GitHub (as a member of the org) to see it in the catalog.");
     return failures ? 1 : 0;
@@ -41,7 +53,7 @@ async function main(command: string | undefined): Promise<number> {
 
   const controller = new AbortController();
   for (const sig of ["SIGINT", "SIGTERM"] as const) process.once(sig, () => controller.abort());
-  const requeued = await requeueStaleSyncJobs(15 * 60_000);
+  const requeued = await requeueStaleSyncJobs(STALE_SYNC_JOB_MS);
   if (requeued) console.info(`requeued ${requeued} stale job(s)`);
   console.info(`worker started; polling every ${config.pollIntervalMs / 60_000} min`);
   await runWorker({

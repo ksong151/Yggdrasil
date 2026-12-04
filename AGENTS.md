@@ -90,7 +90,7 @@ One row per route; `add-endpoint` appends here.
 | GET | `/api/services/[id]` | session + member of its org | `ServiceDetail` (owners, deps, dependents, docs, sources) |
 | GET | `/api/orgs/[orgId]/graph?focus&depth` | session + member | `Graph` (`{ nodes, edges }`, internal edges only; `focus` keeps nodes within `depth` hops) |
 | POST | `/api/orgs/[orgId]/sync` | session + member | 202 `SyncQueued` (`{ jobId, alreadyQueued }`); 409 if the org isn't connected to GitHub |
-| POST | `/api/github/webhook` | public, HMAC (`GITHUB_WEBHOOK_SECRET`) | 202 when a push to the default branch or an install queues a sync; 401 on a bad signature |
+| POST | `/api/github/webhook` | public, HMAC (`GITHUB_WEBHOOK_SECRET`) | 202 `{ queued: true }` for a default-branch push, install, or repo-access change; 200 for ignored events and uninstalls (which disconnect the org); 401 bad signature, 400 bad JSON/shape, 413 over 5 MB |
 
 ## Workflow
 

@@ -45,15 +45,26 @@ export async function runWorker(o: WorkerOptions): Promise<void> {
       }
     }
 
-    const job = await o.queue.claim();
+    // Queue errors (e.g. Postgres restarting) are logged and retried, never fatal.
+    let job: Awaited<ReturnType<SyncQueue["claim"]>> = null;
+    try {
+      job = await o.queue.claim();
+    } catch (err) {
+      log(`queue unavailable: ${message(err)}`);
+    }
     if (job) {
+      let error: string | null = null;
       try {
         const summary = await syncInstallation(o, job.installationId);
         log(`${describeSync(summary)} [${job.reason}]`);
-        await o.queue.finish(job.id, null);
       } catch (err) {
-        log(`sync of installation ${job.installationId} failed: ${message(err)}`);
-        await o.queue.finish(job.id, message(err));
+        error = message(err);
+        log(`sync of installation ${job.installationId} failed: ${error}`);
+      }
+      try {
+        await o.queue.finish(job.id, error);
+      } catch (err) {
+        log(`couldn't record the result of job ${job.id}: ${message(err)}`);
       }
       continue;
     }

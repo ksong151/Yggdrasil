@@ -41,7 +41,6 @@ export interface RepoInfo {
   owner: string;
   description: string;
   defaultBranch: string;
-  archived: boolean;
 }
 
 export interface TreeEntry {
@@ -144,7 +143,6 @@ export class GitHubApp {
         owner: str((r.owner as Record<string, unknown> | undefined)?.login),
         description: str(r.description),
         defaultBranch: str(r.default_branch) || "main",
-        archived: r.archived === true,
       }));
     });
   }

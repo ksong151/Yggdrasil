@@ -1,5 +1,7 @@
-// GitHub webhook signature check (X-Hub-Signature-256: HMAC-SHA256 of the raw body).
+// GitHub webhook signature check (X-Hub-Signature-256: HMAC-SHA256 of the raw body)
+// and what each event should do.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { GitHubWebhookPayload } from "@catalog/shared";
 
 export function validSignature(secret: string, body: string, header: string | null): boolean {
   if (!secret || !header?.startsWith("sha256=")) return false;
@@ -8,33 +10,28 @@ export function validSignature(secret: string, body: string, header: string | nu
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-export interface WebhookAction {
-  installationId: string;
-  reason: string;
-}
+export type WebhookAction =
+  | { kind: "sync"; installationId: string; reason: string }
+  | { kind: "disconnect"; installationId: string }
+  | null;
 
-/** The sync a webhook should trigger, or null to ignore it. */
-export function webhookSync(event: string | null, payload: unknown): WebhookAction | null {
-  const p = (payload ?? {}) as {
-    installation?: { id?: unknown };
-    ref?: unknown;
-    action?: unknown;
-    repository?: { default_branch?: unknown };
-  };
-  const id = p.installation?.id;
-  if (typeof id !== "number") return null;
-  const installationId = String(id);
+/** What a (signature-checked) webhook should trigger, or null to ignore it. */
+export function webhookAction(event: string | null, p: GitHubWebhookPayload): WebhookAction {
+  if (!p.installation) return null;
+  const installationId = String(p.installation.id);
   if (event === "push") {
     // Only the default branch feeds the catalog.
     const branch = p.repository?.default_branch;
-    return typeof branch === "string" && p.ref === `refs/heads/${branch}`
-      ? { installationId, reason: "webhook:push" }
+    return branch && p.ref === `refs/heads/${branch}`
+      ? { kind: "sync", installationId, reason: "webhook:push" }
       : null;
   }
+  if (event === "installation" && p.action === "deleted") {
+    return { kind: "disconnect", installationId };
+  }
+  if (event === "installation" && p.action === "suspend") return null;
   if (event === "installation" || event === "installation_repositories") {
-    return p.action === "deleted" || p.action === "suspend"
-      ? null
-      : { installationId, reason: `webhook:${event}` };
+    return { kind: "sync", installationId, reason: `webhook:${event}` };
   }
   return null;
 }

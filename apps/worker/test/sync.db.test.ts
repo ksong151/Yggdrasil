@@ -62,8 +62,8 @@ describe("sync into Postgres", () => {
     orgId = summary.orgId;
     const org = await prisma.org.findUniqueOrThrow({ where: { id: orgId } });
     expect(org).toMatchObject({ githubOrgId: "900", githubInstallationId: "7", name: "acme" });
-    // The fixture org may already own the "acme" slug (pnpm seed); then the GitHub org gets "acme-900".
-    expect(["acme", "acme-900"]).toContain(orgId);
+    // "acme" is reserved for the fixture org, so the GitHub org gets "<login>-<github id>".
+    expect(orgId).toBe("acme-900");
 
     const repos = loadOrg(FIXTURES);
     const expected = toRows(
@@ -85,6 +85,16 @@ describe("sync into Postgres", () => {
     expect(await prisma.syncSnapshot.count({ where: { orgId } })).toBe(13);
   });
 
+  it("serializes overlapping syncs of the same org (no duplicate rows)", async () => {
+    // Force a rewrite, then run two syncs at once (as two workers, or pnpm sync next to pnpm worker would).
+    await prisma.org.update({ where: { id: orgId }, data: { syncHash: null } });
+    const results = await Promise.all([sync(), sync()]);
+    expect(results.map((r) => r.wroteRows).sort()).toEqual([false, true]);
+    const docs = await prisma.doc.findMany({ where: { service: { orgId } } });
+    const keys = docs.map((d) => `${d.serviceId}:${d.path}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it("re-syncs without touching a single catalog row", async () => {
     const before = await prisma.fact.findMany({
       where: { service: { orgId } },
@@ -100,20 +110,58 @@ describe("sync into Postgres", () => {
   });
 });
 
+describe("sync into Postgres, repo removed", () => {
+  it("deletes the repo, its services and its snapshot", async () => {
+    const env = acmeOnFakeGitHub();
+    const summary = await syncInstallation(
+      { github: env.github, store: prismaSyncStore },
+      INSTALLATION_ID,
+    );
+    expect(summary.orgId).toBe(orgId);
+    env.fake.removeRepo("inventory-service");
+    await syncInstallation({ github: env.github, store: prismaSyncStore }, INSTALLATION_ID);
+    expect(await prisma.repo.count({ where: { orgId, name: "inventory-service" } })).toBe(0);
+    expect(
+      await prisma.service.count({ where: { orgId, repo: { name: "inventory-service" } } }),
+    ).toBe(0);
+    expect(await prisma.service.count({ where: { id: `${orgId}.inventory-service` } })).toBe(0);
+    expect(await prisma.syncSnapshot.count({ where: { orgId, repo: "inventory-service" } })).toBe(
+      0,
+    );
+  });
+});
+
 describe("Postgres sync queue", () => {
   it("dedupes queued jobs, hands each job to exactly one claimer, and records results", async () => {
     const a = await enqueueSync(QUEUE_INSTALLATION, "api");
     const b = await enqueueSync(QUEUE_INSTALLATION, "poll");
     expect(b).toEqual({ id: a.id, created: false });
 
-    // Claim concurrently; only our job may be queued by this test, so filter to it.
-    const claims = await Promise.all([prismaSyncQueue.claim(), prismaSyncQueue.claim()]);
-    const ours = claims.filter((c) => c?.installationId === QUEUE_INSTALLATION);
-    expect(ours).toHaveLength(1);
-    expect(ours[0]).toMatchObject({ id: a.id, reason: "api", attempts: 1 });
+    // Claim concurrently until our job comes up; release anyone else's (shared dev DB).
+    const claimed: string[] = [];
+    let mine = 0;
+    for (let i = 0; i < 20 && mine === 0; i++) {
+      const claims = await Promise.all([prismaSyncQueue.claim(), prismaSyncQueue.claim()]);
+      for (const c of claims) {
+        if (!c) continue;
+        if (c.installationId === QUEUE_INSTALLATION) {
+          mine++;
+          expect(c).toMatchObject({ id: a.id, reason: "api", attempts: 1 });
+        } else claimed.push(c.id);
+      }
+      if (claims.every((c) => c === null)) break;
+    }
+    for (const id of claimed) {
+      await prisma.syncJob.update({ where: { id }, data: { status: "queued" } });
+    }
+    expect(mine).toBe(1);
 
-    // A running job doesn't block a new one from being queued.
+    // A running job doesn't block a new one from being queued, but it isn't
+    // claimable while the first is still running (one sync per installation).
     expect((await enqueueSync(QUEUE_INSTALLATION, "poll")).created).toBe(true);
+    const next = await prismaSyncQueue.claim();
+    expect(next?.installationId).not.toBe(QUEUE_INSTALLATION);
+    if (next) await prisma.syncJob.update({ where: { id: next.id }, data: { status: "queued" } });
 
     await prismaSyncQueue.finish(a.id, "boom");
     expect(await prisma.syncJob.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({

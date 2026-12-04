@@ -113,3 +113,18 @@ export type Graph = z.infer<typeof GraphSchema>;
 /** POST /api/orgs/:orgId/sync (202). */
 export const SyncQueuedSchema = z.object({ jobId: z.string(), alreadyQueued: z.boolean() });
 export type SyncQueued = z.infer<typeof SyncQueuedSchema>;
+
+/** The fields Catalog reads from GitHub webhook payloads (push, installation*). */
+export const GitHubWebhookPayloadSchema = z.object({
+  action: z.string().optional(),
+  ref: z.string().optional(),
+  installation: z.object({ id: z.number().int().positive() }).optional(),
+  repository: z.object({ default_branch: z.string() }).optional(),
+});
+export type GitHubWebhookPayload = z.infer<typeof GitHubWebhookPayloadSchema>;
+
+/** POST /api/github/webhook (200 ignored, 202 queued). */
+export const WebhookResultSchema = z.object({
+  queued: z.boolean(),
+  disconnected: z.boolean().optional(),
+});

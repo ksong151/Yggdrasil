@@ -19,9 +19,21 @@ async function main(): Promise<void> {
     analysis,
   );
 
+  const existing = await prisma.org.findUnique({ where: { id: ORG.id } });
+  if (existing?.githubOrgId) {
+    throw new Error(
+      `org "${ORG.id}" is a GitHub-synced org; refusing to overwrite it with fixture data`,
+    );
+  }
+
   await prisma.$transaction(
     async (tx) => {
-      await tx.org.upsert({ where: { id: ORG.id }, create: rows.org, update: { name: ORG.name } });
+      // syncHash: null so a sync never mistakes seeded rows for its own.
+      await tx.org.upsert({
+        where: { id: ORG.id },
+        create: rows.org,
+        update: { name: ORG.name, syncHash: null },
+      });
       await writeOrgRows(tx, rows);
 
       const user = await tx.user.upsert({

@@ -8,4 +8,4 @@ export {
   resolveInternalDependencies,
   type InternalEdge,
 } from "./resolve";
-export { fileNeed, type FileNeed } from "./relevant";
+export { FILE_RULES_VERSION, fileNeed, type FileNeed } from "./relevant";

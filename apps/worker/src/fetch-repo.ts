@@ -1,7 +1,7 @@
 // Fetch one repo's analyzer-relevant files from GitHub, reusing the last
 // snapshot where possible: a 304 on the tree costs nothing, and blobs whose sha
 // hasn't changed are never downloaded again.
-import { fileNeed } from "@catalog/analyzers";
+import { FILE_RULES_VERSION, fileNeed } from "@catalog/analyzers";
 import type { SnapshotFile, StoredSnapshot } from "@catalog/db";
 import type { GitHubApp, RepoInfo } from "@catalog/github";
 import type { AnalyzerWarning } from "@catalog/shared";
@@ -21,10 +21,12 @@ export async function fetchRepo(
   repo: RepoInfo,
   prev: StoredSnapshot | undefined,
 ): Promise<FetchedRepo> {
-  const tree = await github.getTree(installationId, repo, repo.defaultBranch, prev?.etag);
+  // A snapshot taken under older fileNeed rules may lack files we now need: refetch fully.
+  const reusable = prev?.rulesVersion === FILE_RULES_VERSION ? prev : undefined;
+  const tree = await github.getTree(installationId, repo, repo.defaultBranch, reusable?.etag);
   if (tree.notModified) {
-    if (!prev) throw new Error("GitHub answered 304 for a repo with no stored snapshot");
-    return { snapshot: prev, changed: false };
+    if (!reusable) throw new Error("GitHub answered 304 for a repo with no stored snapshot");
+    return { snapshot: reusable, changed: false };
   }
 
   const known = new Map<string, string>();
@@ -56,7 +58,14 @@ export async function fetchRepo(
     }
   }
   return {
-    snapshot: { repo: repo.name, etag: tree.etag, treeSha: tree.sha, files, warnings },
+    snapshot: {
+      repo: repo.name,
+      etag: tree.etag,
+      treeSha: tree.sha,
+      rulesVersion: FILE_RULES_VERSION,
+      files,
+      warnings,
+    },
     changed: true,
   };
 }

@@ -13,6 +13,13 @@ import { EXTENSIONS } from "./stack";
  */
 export type FileNeed = "content" | "path" | null;
 
+/**
+ * Bump whenever fileNeed's rules change. Stored with each sync snapshot, so a
+ * repo synced under older rules is refetched in full instead of answering 304
+ * forever without the newly needed files.
+ */
+export const FILE_RULES_VERSION = 1;
+
 export function fileNeed(path: string): FileNeed {
   if (CODEOWNERS_PATHS.includes(path)) return "content";
   const file = path.split("/").pop() ?? "";

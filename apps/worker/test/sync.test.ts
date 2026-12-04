@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeOrg } from "@catalog/analyzers";
+import { analyzeOrg, fileNeed, FILE_RULES_VERSION } from "@catalog/analyzers";
 import { loadOrg } from "@catalog/analyzers/load";
 import { toRows, type OrgRows } from "@catalog/db/rows";
 import { blobSha, type FakeRequest } from "@catalog/github/testing";
@@ -49,16 +49,46 @@ describe("syncInstallation against a fake GitHub serving the acme fixtures", () 
     }
   });
 
-  it("downloads only files the analyzers read (never source files)", async () => {
+  it("downloads only files whose contents the analyzers read", async () => {
     const { fake } = await firstSync();
     const all = loadOrg(FIXTURES).flatMap((r) => Object.entries(r.files));
-    const sourceShas = new Set(
-      all.filter(([p]) => /\.(ts|tsx|js|py|go)$/.test(p)).map(([, c]) => blobSha(c)),
-    );
+    const pathsBySha = new Map<string, string[]>();
+    for (const [p, c] of all)
+      pathsBySha.set(blobSha(c), [...(pathsBySha.get(blobSha(c)) ?? []), p]);
     const fetched = blobRequests(fake).map((r) => r.path.split("/").pop()!);
     expect(fetched.length).toBeGreaterThan(0);
     expect(fetched.length).toBeLessThan(all.length);
-    for (const sha of fetched) expect(sourceShas.has(sha)).toBe(false);
+    for (const sha of fetched) {
+      // Identical contents share a blob; at least one of its paths must need the contents.
+      expect(
+        pathsBySha.get(sha)!.some((p) => fileNeed(p) === "content"),
+        sha,
+      ).toBe(true);
+    }
+    const wanted = all.filter(([p]) => fileNeed(p) === "content").map(([, c]) => blobSha(c));
+    expect(new Set(fetched)).toEqual(new Set(wanted));
+  });
+
+  it("refetches fully (no If-None-Match) when a snapshot predates the current file rules", async () => {
+    const { fake, github, store } = await firstSync();
+    for (const s of store.snapshots.get("acme")!.values()) s.rulesVersion = FILE_RULES_VERSION - 1;
+    const seen = fake.requests.length;
+    const summary = await syncInstallation({ github, store }, INSTALLATION_ID);
+    expect(summary.unchanged).toBe(0);
+    const trees = treeRequests({ requests: fake.requests.slice(seen) });
+    expect(trees.map((r) => r.status)).toEqual(Array(13).fill(200));
+    for (const s of store.snapshots.get("acme")!.values())
+      expect(s.rulesVersion).toBe(FILE_RULES_VERSION);
+  });
+
+  it("drops a repo the installation can no longer see, with its snapshot", async () => {
+    const { fake, github, store, rows } = await firstSync();
+    fake.removeRepo("inventory-service");
+    const summary = await syncInstallation({ github, store }, INSTALLATION_ID);
+    expect(summary.repos).toBe(12);
+    expect(rows().repos.some((r) => r.name === "inventory-service")).toBe(false);
+    expect(rows().services.some((s) => s.id === "acme.inventory-service")).toBe(false);
+    expect(store.snapshots.get("acme")!.has("inventory-service")).toBe(false);
   });
 
   it("re-syncs an unchanged org with conditional requests only: all 304, no rows written", async () => {

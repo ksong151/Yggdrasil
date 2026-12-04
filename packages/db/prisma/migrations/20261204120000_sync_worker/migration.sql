@@ -9,6 +9,7 @@ CREATE TABLE "SyncSnapshot" (
     "repo" TEXT NOT NULL,
     "etag" TEXT,
     "treeSha" TEXT,
+    "rulesVersion" INTEGER NOT NULL DEFAULT 0,
     "files" JSONB NOT NULL,
     "warnings" JSONB NOT NULL,
 

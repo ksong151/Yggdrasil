@@ -89,8 +89,19 @@ Real-GitHub verification happens once the test org and App exist
 - Queue: no library. A `SyncJob` table claimed with `FOR UPDATE SKIP LOCKED`
   (decision 15); pg-boss would add a dependency and its own schema for one job type.
 - Poll interval: 10 minutes, `SYNC_INTERVAL_MINUTES`.
-- Repos the App loses access to: their rows are deleted on the next sync (the org's
-  rows always mirror what the App can see). Their stored snapshots are deleted too.
+- Repos the App loses access to: their rows and stored snapshots are deleted on the
+  next sync, so the org mirrors what the App can see.
+- Uninstalling the App (webhook `installation.deleted`): the org is disconnected
+  (`githubInstallationId` cleared, queued jobs failed, the sync endpoint answers 409)
+  and its rows are kept as last synced. Without webhooks, an uninstall isn't noticed;
+  the org simply stops changing.
+- Concurrency: one sync per installation at a time (the queue won't claim a job whose
+  installation has one running), and `saveSync` locks the org row, so even
+  `pnpm sync` next to `pnpm worker` can't interleave writes.
+- Changing `fileNeed`: bump `FILE_RULES_VERSION`; snapshots from older rules are
+  refetched in full instead of reused on a 304.
+- Org slugs: `acme` is reserved for the fixture org, and `pnpm seed` refuses to
+  overwrite a GitHub-synced org.
 - Permissions: Contents (read), Metadata (read), Organization members (read, for
   sign-in). Webhooks are optional; without a public URL the worker polls.
 
@@ -107,5 +118,8 @@ Real-GitHub verification happens once the test org and App exist
 | Snapshots, org mapping, unchanged-sync skip, Postgres queue | `packages/db/src/sync-store.ts` |
 | `POST /api/orgs/:orgId/sync`, `POST /api/github/webhook` | `apps/web/app/api/...` |
 
-Not built: a "Sync now" button in the UI (the API exists), and running the worker
-in the Docker Compose stack.
+Not built / known gaps: a "Sync now" button in the UI (the API exists); the worker
+in the Docker Compose stack; pruning finished `SyncJob` rows; a database-level
+guarantee of one queued job per installation (dedupe is a check-then-insert, and a
+duplicate job is harmless because syncs are idempotent); empty repos are re-requested
+each poll (GitHub sends no ETag for them).

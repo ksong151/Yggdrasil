@@ -20,6 +20,7 @@ export const db = {
   orgInstallationId: vi.fn(async (orgId: string): Promise<string | null> =>
     orgId === "acme" ? "7" : null,
   ),
+  disconnectInstallation: vi.fn(async (_installationId: string) => 1),
   enqueueSync: vi.fn(async (_installationId: string, _reason: string) => ({
     id: "job1",
     created: true,

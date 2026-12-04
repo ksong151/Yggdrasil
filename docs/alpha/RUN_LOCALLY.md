@@ -99,6 +99,7 @@ GITHUB_APP_PRIVATE_KEY_PATH=/Users/<you>/.catalog/github-app.pem
 # GITHUB_INSTALLATION_ID=<only sync this installation>
 # SYNC_INTERVAL_MINUTES=10
 # GITHUB_WEBHOOK_SECRET=<only if the App's webhook is active and reachable>
+# GITHUB_API_URL=<only for GitHub Enterprise Server, e.g. https://ghe.example.com/api/v3>
 ```
 
 Keep the `.pem` outside the repo. For "Sign in with GitHub", also set
