@@ -3,7 +3,7 @@ Last updated: 2026-12-08
 
 ## Status
 Current task: alpha leftovers: GitHub sign-in only once configured (decision 18), run-guide fixes from Karl's Mac setup; in review.
-`pnpm check`: passing (407 tests). `pnpm test:db`: passing (7 Postgres integration tests).
+`pnpm check`: passing (410 tests). `pnpm test:db`: passing (7 Postgres integration tests).
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
@@ -36,6 +36,7 @@ Current task: alpha leftovers: GitHub sign-in only once configured (decision 18)
 - Not built: `workflow_run` webhooks (runs arrive with the next sync), LLM summaries, the fuller e2e suite (spec 04), manifests other than npm/Python/Go (Rust, Java, Ruby repos get no language or dependencies; decision 19).
 
 ## Needs human
+- If the real-org run shows "CI status unavailable": accept the App's Actions: Read permission on the test org (Settings → GitHub Apps → Configure). Karl added it to the App; acceptance on the org not yet confirmed.
 - Real-org run on Karl's Mac (in progress; the App's private key stays there): add `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` to `.env`, then `pnpm sync`, `pnpm dev`, sign in with GitHub. The test org and App exist (installation and org ids received).
 - Figma MCP (needs Figma connected in Karl's Claude account).
 - Read-only Postgres MCP: pick a maintained server and add it to `.mcp.json` with a read-only role.

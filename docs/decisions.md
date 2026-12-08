@@ -295,7 +295,9 @@ Newest last. Each entry: context, decision, alternatives considered.
   still refuses `AUTH_DEV_MODE=1`). The sign-in page then shows only GitHub, the
   dev provider isn't registered, and `getSessionUser` treats a session for the
   seeded demo user as signed out, since sessions are JWTs and would otherwise
-  last up to 12 hours. Screenshots run with the GitHub variables blanked:
+  last up to 12 hours. That check applies whenever the dev login is off, so
+  unsetting `AUTH_DEV_MODE` (or `pnpm start`) also ends open demo sessions.
+  Screenshots run with the GitHub variables blanked:
   `AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev`.
 - **Alternatives**: removing the dev login (CI and screenshots would need a fake
   GitHub OAuth flow, about half a day, days before the deadline, and the fixture
@@ -308,7 +310,8 @@ Newest last. Each entry: context, decision, alternatives considered.
 - **Context**: Dependencies and internal edges come from `package.json`,
   `pyproject.toml` and `go.mod`. Real orgs also have Rust, Java and Ruby repos;
   those show up as services without a language or dependencies.
-- **Decision**: Keep the three for now. They cover most repos at the target size
+- **Decision**: Keep the three for now (a repo without one still gets a language
+  from its JS/TS, Python or Go files, but no dependencies). They cover most repos at the target size
   (orgs without a platform team), and each ecosystem needs its own name rules,
   monorepo discovery, fixtures and contract tests, not just a parser. Analyzers
   never run code, which rules out reading Gradle builds and Ruby `Gemfile`s

@@ -58,8 +58,9 @@ passwords or GitHub tokens.
       (`github-signin.test.ts`, `github-users.test.ts`).
 - [x] With GitHub sign-in configured, the sign-in page shows only "Sign in with
       GitHub", the dev provider isn't registered, and a demo-user session from
-      before counts as signed out, even with `AUTH_DEV_MODE=1` (`dev-mode.test.ts`,
-      `session.test.ts`, `signin/page.test.tsx`; checked in a browser). Without it,
+      before counts as signed out, even with `AUTH_DEV_MODE=1` (`auth.test.ts`,
+      `dev-mode.test.ts`, `session.test.ts`, `signin/page.test.tsx`; checked in a
+      browser). Without it,
       the dev login and `pnpm screenshots` work as before (CI smoke test).
 - [ ] A real GitHub account signs in and lands on its org's catalog (needs the
       OAuth app and test org).

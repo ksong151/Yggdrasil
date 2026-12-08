@@ -15,15 +15,16 @@ file it came from.
 - **Dependencies** (npm, Python, Go), with the services in the same org linked:
   "used by", a dependency graph, and the **blast radius**, i.e. everything that
   depends on a service directly or through others.
-- **Docs**: READMEs, `docs/` and runbooks.
+- **Docs**: every Markdown file in the service (README, `docs/`, runbooks).
 - **CI status**: each GitHub Actions workflow that runs for the service (monorepo
   path filters included) with its latest default-branch run; filter the catalog
   by failing, running or passing.
 - **Freshness**: when the org was last synced from GitHub, and a "Sync now" button.
 
-Sign-in is with GitHub, and people see only the orgs they belong to. Catalog
-reads repos through a read-only GitHub App and never calls GitHub or an LLM when
-a page loads.
+People sign in with GitHub and see only the orgs they belong to (a demo login
+exists for trying it without GitHub, and turns off once GitHub sign-in is set
+up). Catalog reads repos through a read-only GitHub App during syncs; pages and
+the API read only the database and never call GitHub or an LLM.
 
 ## Try it
 
@@ -69,8 +70,9 @@ Pages and the API read only from Postgres.
 
 ## Limits
 
-- Only npm, Python and Go manifests are read; Rust, Java and Ruby repos appear
-  without a language or dependencies ([decision 19](docs/decisions.md)).
+- Only npm, Python and Go manifests are read. Rust, Java and Ruby repos appear
+  without dependencies, and get a language only from any JS/TS, Python or Go
+  files they also contain ([decision 19](docs/decisions.md)).
 - CI status covers GitHub Actions on the default branch only.
 - No LLM summaries yet (planned as optional and off by default).
 - The Docker deployment is a preview, tested in CI but not yet run for a real team.
