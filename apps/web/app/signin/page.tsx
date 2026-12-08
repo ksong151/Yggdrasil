@@ -30,17 +30,10 @@ export default async function SignInPage(props: {
             role="note"
             className="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
           >
-            {githubLogin ? (
-              <>
-                <strong>Dev login is on (development only).</strong> The demo user sees the fixture
-                data for the fictional Acme Outfitters org.
-              </>
-            ) : (
-              <>
-                <strong>Dev login — GitHub OAuth coming soon.</strong> This alpha runs on fixture
-                data for the fictional Acme Outfitters org.
-              </>
-            )}
+            <strong>Dev login (development only).</strong> GitHub sign-in isn&apos;t configured, so
+            you can sign in as a demo user who sees the fixture data for the fictional Acme
+            Outfitters org. Setting <code>AUTH_GITHUB_ID</code> and <code>AUTH_GITHUB_SECRET</code>{" "}
+            turns this off.
           </div>
         )}
 

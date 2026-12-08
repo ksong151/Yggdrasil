@@ -106,8 +106,9 @@ export async function dbHealthy(): Promise<boolean> {
   }
 }
 
-export async function userExists(userId: string): Promise<boolean> {
-  return (await prisma.user.count({ where: { id: userId } })) > 0;
+/** The user's stored email, or null if no such user. GitHub users have no email stored. */
+export async function findUser(userId: string): Promise<{ email: string | null } | null> {
+  return prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
 }
 
 export async function orgExists(orgId: string): Promise<boolean> {
