@@ -53,7 +53,7 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 | Command | Does |
 | --- | --- |
 | `pnpm run setup` | Install deps, create `.env`, start Postgres, migrate, seed. Plain `pnpm setup` is a pnpm built-in, so use `run` |
-| `pnpm dev` | Run the web app at http://localhost:3000 (`AUTH_DEV_MODE=1` from `.env`; set `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` for GitHub sign-in) |
+| `pnpm dev` | Run the web app at http://localhost:3000. Signs in with GitHub when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set; otherwise with the demo dev login (`AUTH_DEV_MODE=1` from `.env`), which is off whenever GitHub sign-in is configured |
 | `pnpm check` | `CLAUDE.md`/`AGENTS.md` identical, ESLint + Prettier, typecheck, Vitest. Runs before every commit |
 | `pnpm test` | Vitest only (`pnpm test -- <pattern>` to filter) |
 | `pnpm test:db` | Integration tests that need a migrated Postgres (`*.db.test.ts`; CI runs them) |
@@ -62,7 +62,7 @@ Run from the repo root. Node 22, pnpm 10, Postgres 16.
 | `pnpm seed` | Run discovery + analyzers over `fixtures/orgs/acme` and upsert Postgres (idempotent) |
 | `pnpm sync` | Sync every org the GitHub App is installed on, once (needs `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`) |
 | `pnpm worker` | Long-running sync: queued jobs (API, webhooks) plus polling every `SYNC_INTERVAL_MINUTES` (default 10) |
-| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (needs `pnpm dev` running; first run `pnpm exec puppeteer browsers install chrome`) |
+| `pnpm screenshots` | Capture key pages with Puppeteer into `docs/alpha/` (uses the dev login, so run `AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev`; first run `pnpm exec puppeteer browsers install chrome`) |
 
 ## Browser tooling
 

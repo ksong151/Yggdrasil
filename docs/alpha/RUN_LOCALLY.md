@@ -6,13 +6,17 @@ services are needed beyond package downloads.
 
 ## Prerequisites
 
-- **Node 22.12+**: `nvm install 22 && nvm use 22` (or `brew install node@22`)
+- **Node 22.12+**: `nvm install 22 && nvm use 22` (or `brew install node@22`).
+  CI and the Docker image use Node 22. Node 25 and later no longer include
+  Corepack, so on those `pnpm` won't be found (see Troubleshooting).
 - **pnpm 10**: `corepack enable` (uses the version pinned in `package.json`)
 - **Postgres 16**, either way:
   - **Docker Desktop** (easiest). `pnpm run setup` starts the `db` service from
     `docker-compose.yml` for you if nothing is listening on port 5432.
-  - **Homebrew**: `brew install postgresql@16 && brew services start postgresql@16`.
-    Setup creates the `catalog` role and database with `psql`.
+  - **Homebrew**: `brew install postgresql@16 && brew services start postgresql@16`,
+    then put its tools on your `PATH` (Homebrew doesn't, for versioned Postgres):
+    `export PATH="$(brew --prefix postgresql@16)/bin:$PATH"`. Setup creates the
+    `catalog` role and database with `psql`.
   - **Linux with apt Postgres**: run setup as root (it uses `su postgres`), or create
     the role yourself: `sudo -u postgres createuser -d -P catalog` (password `catalog`)
     and `sudo -u postgres createdb -O catalog catalog`. Or use Docker.
@@ -54,7 +58,10 @@ pnpm dev
 
 Open http://localhost:3000. You'll land on the sign-in page. Click **Sign in
 as Demo User** (`demo@example.com`, a member of the `acme` org). This is the
-dev-only login (`AUTH_DEV_MODE=1` in `.env`). It is refused in production.
+dev-only login (`AUTH_DEV_MODE=1` in `.env`). It is refused in production, and
+it turns itself off once GitHub sign-in is set up (see "Sync a real GitHub org"):
+then the page shows only **Sign in with GitHub**. To see the demo org again, run
+`AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev`.
 
 ## What to look at (the screenshot list)
 
@@ -73,7 +80,14 @@ click focuses, second click opens the service page).
 
 ## Retake the screenshots
 
-With `pnpm dev` running in another terminal:
+The script signs in with the dev login, so run the app without GitHub sign-in
+in another terminal (the empty values override `.env`):
+
+```bash
+AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev
+```
+
+Then:
 
 ```bash
 pnpm exec puppeteer browsers install chrome
@@ -105,9 +119,12 @@ GITHUB_APP_PRIVATE_KEY_PATH=/Users/<you>/.catalog/github-app.pem
 # GITHUB_API_URL=<only for GitHub Enterprise Server, e.g. https://ghe.example.com/api/v3>
 ```
 
-Keep the `.pem` outside the repo. For "Sign in with GitHub", also set
-`AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` (the App's Client ID and a client
-secret) with the callback URL `http://localhost:3000/api/auth/callback/github`.
+Keep the `.pem` outside the repo (`~/` works in this path). For "Sign in with
+GitHub", also set `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` (the App's Client ID
+and a client secret) with the callback URL
+`http://localhost:3000/api/auth/callback/github`. This turns the demo login off,
+and a demo session that's still open counts as signed out. Restart `pnpm dev`
+after editing `.env`.
 
 ```bash
 pnpm sync
@@ -152,12 +169,22 @@ That deletes the Docker database volume. With Homebrew Postgres, run
 
 ## Troubleshooting
 
+- **`pnpm: command not found`**: run `corepack enable`. If `corepack` isn't found
+  either, your Node is 25 or later, which dropped it; install Node 22
+  (`brew install node@22`, then `export PATH="$(brew --prefix node@22)/bin:$PATH"`).
+- **Setup says "neither 'service' nor 'docker' is available"**: no Postgres is
+  running. Install one (Prerequisites), and with Homebrew put `postgresql@16`'s
+  `bin` on your `PATH` so setup can find `psql`.
+- **No "Sign in as Demo User" button**: GitHub sign-in is configured in `.env`,
+  which turns the dev login off. Use `AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev`
+  to see the demo org.
 - **Port 5432 in use by another Postgres**: either use it (setup creates the
   `catalog` role there if `psql` works), or stop it before using Docker.
 - **`MissingSecret` from Auth.js**: `.env` is missing `AUTH_SECRET`. Delete
   `.env` and re-run `pnpm run setup`.
-- **Sign-in page says sign-in isn't configured**: `AUTH_DEV_MODE=1` isn't set in
-  `.env`. Use `pnpm dev`: the dev login only works with `NODE_ENV` development/test.
+- **Sign-in page says sign-in isn't configured**: neither GitHub sign-in nor
+  `AUTH_DEV_MODE=1` is set in `.env`. Use `pnpm dev`: the dev login only works with
+  `NODE_ENV` development/test.
 - **`pnpm start` fails with "AUTH_DEV_MODE=1 is not allowed when NODE_ENV=production"**:
   that's intended; production refuses to boot with the dev login enabled.
 - **Every page fails with `UntrustedHost` under `pnpm start`**: production needs

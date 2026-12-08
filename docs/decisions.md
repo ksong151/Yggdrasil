@@ -281,3 +281,39 @@ Newest last. Each entry: context, decision, alternatives considered.
   to test and to make deterministic); storing each service's badge on `Service`
   (SQL filtering, but another thing the sync must keep in step); a separate
   worker image (smaller, but a second build target to maintain for one process).
+
+## 18. The dev login turns off once GitHub sign-in is configured
+
+- **Date**: 2026-12-08
+- **Context**: The alpha's demo login stayed next to "Sign in with GitHub" in
+  development. On a real org that's confusing (two ways in, one of them a fake
+  user who sees fixture data) and the sign-in page still said "GitHub OAuth
+  coming soon". CI's smoke test and the screenshot script still need a login
+  without a GitHub account.
+- **Decision**: `devLoginEnabled` is false whenever `AUTH_GITHUB_ID` and
+  `AUTH_GITHUB_SECRET` are both set, whatever `AUTH_DEV_MODE` says (production
+  still refuses `AUTH_DEV_MODE=1`). The sign-in page then shows only GitHub, the
+  dev provider isn't registered, and `getSessionUser` treats a session for the
+  seeded demo user as signed out, since sessions are JWTs and would otherwise
+  last up to 12 hours. Screenshots run with the GitHub variables blanked:
+  `AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev`.
+- **Alternatives**: removing the dev login (CI and screenshots would need a fake
+  GitHub OAuth flow, about half a day, days before the deadline, and the fixture
+  org would be unreachable); hiding only the button (a demo session or a direct
+  POST to the dev provider would still work).
+
+## 19. Manifests: npm, Python and Go only
+
+- **Date**: 2026-12-08
+- **Context**: Dependencies and internal edges come from `package.json`,
+  `pyproject.toml` and `go.mod`. Real orgs also have Rust, Java and Ruby repos;
+  those show up as services without a language or dependencies.
+- **Decision**: Keep the three for now. They cover most repos at the target size
+  (orgs without a platform team), and each ecosystem needs its own name rules,
+  monorepo discovery, fixtures and contract tests, not just a parser. Analyzers
+  never run code, which rules out reading Gradle builds and Ruby `Gemfile`s
+  faithfully: they are programs, and a guessed dependency is worse than none.
+- **Alternatives**: `Cargo.toml` next (plain TOML with explicit workspaces, about
+  an afternoon with the `add-analyzer` skill); `pom.xml` after it (XML, but parent
+  POMs and modules to follow); pattern-matching Gradle and Ruby files (rejected:
+  silently wrong edges).
