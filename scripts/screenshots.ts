@@ -1,5 +1,7 @@
-// pnpm screenshots: capture the alpha's key pages into docs/alpha/.
-// Needs `pnpm dev` running with AUTH_DEV_MODE=1 (see docs/alpha/RUN_LOCALLY.md).
+// pnpm screenshots: capture Catalog's key pages (fixture org) into docs/alpha/.
+// Signs in with the dev login, so `pnpm dev` must run with AUTH_DEV_MODE=1 and
+// without GitHub sign-in, which turns the dev login off:
+//   AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev   (see docs/alpha/RUN_LOCALLY.md)
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -129,6 +131,12 @@ async function captureOrSave(page: Page, shot: Shot): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
   await page.goto(`${BASE_URL}/signin`, { waitUntil: "networkidle0" });
+  if (!(await page.$("[data-testid=dev-login]"))) {
+    throw new Error(
+      "No dev login on /signin. Run the app with AUTH_DEV_MODE=1 and without GitHub sign-in: " +
+        "AUTH_GITHUB_ID= AUTH_GITHUB_SECRET= pnpm dev",
+    );
+  }
   await page.click("[data-testid=dev-login]");
   // The sign-in action redirects to "/", which then redirects to the user's org.
   await page

@@ -1,5 +1,8 @@
 # Setup handoff (for the alpha session)
 
+> Historical: written before the alpha, kept as a record of how the agent tooling
+> was set up. That tooling is all merged into `main` and still in use.
+
 Setup branch: `claude/zen-dirac-3ricgm` (commit `chore(setup): agent tooling for alpha`).
 Pull it in before starting the alpha; it may not be merged into `main` yet.
 

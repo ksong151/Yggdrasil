@@ -13,7 +13,8 @@ passwords or GitHub tokens.
 ## Scope
 
 - Auth.js GitHub provider, enabled when `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`
-  are set; the dev login keeps working alongside it in development.
+  are set. Once it is, the dev login is off (amended 2026-12-08, decision 18;
+  originally it kept working alongside GitHub sign-in in development).
 - On sign-in: read the user's GitHub orgs with their OAuth token, create or
   update the Catalog user (matched by GitHub user id), and set their Catalog
   memberships to the Catalog orgs connected to those GitHub orgs (matched by
@@ -55,8 +56,12 @@ passwords or GitHub tokens.
       removes it (`github-signin.test.ts`, `github-users.test.ts`).
 - [x] The access token is passed only to the org lookup, and no email is stored
       (`github-signin.test.ts`, `github-users.test.ts`).
-- [x] With GitHub sign-in configured, the dev login and `pnpm screenshots` still
-      work (verified manually).
+- [x] With GitHub sign-in configured, the sign-in page shows only "Sign in with
+      GitHub", the dev provider isn't registered, and a demo-user session from
+      before counts as signed out, even with `AUTH_DEV_MODE=1` (`auth.test.ts`,
+      `dev-mode.test.ts`, `session.test.ts`, `signin/page.test.tsx`; checked in a
+      browser). Without it,
+      the dev login and `pnpm screenshots` work as before (CI smoke test).
 - [ ] A real GitHub account signs in and lands on its org's catalog (needs the
       OAuth app and test org).
 - [x] Production refuses to start without a valid `AUTH_URL` (`config.test.ts`).

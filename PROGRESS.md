@@ -1,9 +1,9 @@
 # Progress
-Last updated: 2026-12-04
+Last updated: 2026-12-08
 
 ## Status
-Current task: blast radius, Sync now, CI filter and the worker in Compose (spec 06); in review.
-`pnpm check`: passing (399 tests). `pnpm test:db`: passing (7 Postgres integration tests).
+Current task: alpha leftovers: GitHub sign-in only once configured (decision 18), run-guide fixes from Karl's Mac setup; in review.
+`pnpm check`: passing (410 tests). `pnpm test:db`: passing (7 Postgres integration tests).
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
@@ -32,12 +32,12 @@ Current task: blast radius, Sync now, CI filter and the worker in Compose (spec 
 - Real: CI status (spec 05). A pure workflows analyzer (`.github/workflows/*.yml`, monorepo mapping via `push` `paths` filters, malformed files → warnings) and, during sync, the latest default-branch run per workflow (one conditional request per repo, stored in `CiRun`). Service pages have a CI section and catalog rows a pass/fail badge. A missing Actions: Read permission is a warning, not a failure. The fixture org shows workflows with "No runs synced".
 - Real: blast radius (spec 06): every service that depends on this one directly or transitively, with hops and the service in between, plus a link to the focused graph. Catalog shows when the org was last synced, a "Sync now" button for GitHub-connected orgs, and a CI status filter.
 - Fixture data: the demo org is still `fixtures/orgs/acme` (fictional Acme Outfitters, `example.com` emails), loaded by `pnpm seed`.
-- Login: dev-only credentials provider (`AUTH_DEV_MODE=1`, development/test only), plus GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set. GitHub sign-in is built and tested against mocks; a real login needs the OAuth app (Break prep).
-- Not built: `workflow_run` webhooks (runs arrive with the next sync), LLM summaries, the fuller e2e suite (spec 04).
+- Login: GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set, and then only GitHub: the dev login and any demo session are off (decision 18). Without GitHub sign-in, a dev-only demo login (`AUTH_DEV_MODE=1`, development/test only) for the fixture org, used by CI's smoke test and `pnpm screenshots`. Built and tested against mocks; Karl's real login is in progress.
+- Not built: `workflow_run` webhooks (runs arrive with the next sync), LLM summaries, the fuller e2e suite (spec 04), manifests other than npm/Python/Go (Rust, Java, Ruby repos get no language or dependencies; decision 19).
 
 ## Needs human
-- Give the GitHub App **Actions: Read** and accept the new permission on the test org (needed for CI status).
-- Real-org run on Karl's Mac (the App's private key stays there): add `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` to `.env`, then `pnpm sync`, `pnpm dev`, sign in with GitHub. The test org and App exist (installation and org ids received).
+- If the real-org run shows "CI status unavailable": accept the App's Actions: Read permission on the test org (Settings → GitHub Apps → Configure). Karl added it to the App; acceptance on the org not yet confirmed.
+- Real-org run on Karl's Mac (in progress; the App's private key stays there): add `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` to `.env`, then `pnpm sync`, `pnpm dev`, sign in with GitHub. The test org and App exist (installation and org ids received).
 - Figma MCP (needs Figma connected in Karl's Claude account).
 - Read-only Postgres MCP: pick a maintained server and add it to `.mcp.json` with a read-only role.
 
@@ -45,7 +45,7 @@ Current task: blast radius, Sync now, CI filter and the worker in Compose (spec 
 None.
 
 ## Next steps
-- Merge the spec 06 PR once CI is green, then the real-org run above (check the CI section shows real runs and "Sync now" with `pnpm worker` running).
+- Finish the real-org run above (check the CI section shows real runs and "Sync now" with `pnpm worker` running); optionally a larger forked org (e.g. Sigstore) as a scale test.
 - Refresh screenshots for the final writeup (warnings section, GitHub sign-in button, CI section, blast radius, a GitHub-synced org).
 - Demo script (3–5 minutes, ending with a live CODEOWNERS edit → `pnpm sync` → refresh).
 - Final writeup (due 2026-12-10).
