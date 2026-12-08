@@ -1,6 +1,7 @@
 # Production Catalog. From this folder: cp .env.example .env, fill it in, then
 #   docker compose up -d --build
 # Add HTTPS with Caddy: docker compose --profile https up -d --build
+# Sync a GitHub org (needs the App's key file): docker compose --profile github up -d --build
 name: catalog
 
 services:
@@ -34,8 +35,32 @@ services:
       DATABASE_URL: postgresql://catalog:${POSTGRES_PASSWORD}@db:5432/catalog
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in deploy/.env}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      # GitHub sign-in and the webhook route; empty means off (see README.md).
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-3000}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # GitHub sync: queued jobs ("Sync now", webhooks) plus polling. Optional:
+  # docker compose --profile github up -d. Runs from the full workspace image.
+  worker:
+    build: { context: .., target: tools }
+    profiles: ["github"]
+    restart: unless-stopped
+    user: node
+    working_dir: /app/apps/worker
+    command: ["node", "--import", "tsx", "src/main.ts", "worker"]
+    environment:
+      DATABASE_URL: postgresql://catalog:${POSTGRES_PASSWORD}@db:5432/catalog
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github_app_key
+      GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:-}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-10}
+    secrets: [github_app_key]
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -54,6 +79,12 @@ services:
       - caddy-data:/data
     depends_on:
       web: { condition: service_healthy }
+
+# The App's private key, mounted read-only into the worker (never an env value or
+# part of the image). Only read when the "github" profile is used.
+secrets:
+  github_app_key:
+    file: ${GITHUB_APP_PRIVATE_KEY_FILE:-./github-app.pem}
 
 volumes:
   catalog-db:

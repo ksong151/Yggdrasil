@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # Catalog production image. Targets:
 #   runtime  the web app (small; default)
-#   tools    full workspace for one-off jobs: `pnpm db:migrate`, `pnpm seed`
+#   tools    full workspace for one-off jobs (`pnpm db:migrate`, `pnpm seed`) and
+#            the GitHub sync worker (deploy/docker-compose.yml, profile "github")
 # Builds behind a TLS-inspecting proxy can pass its CA: --secret id=extra_ca,src=ca.crt
 # Base image: --build-arg NODE_IMAGE=... (default node:22-bookworm-slim)
 
@@ -19,6 +20,8 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
+COPY apps/worker/package.json apps/worker/
+COPY packages/github/package.json packages/github/
 COPY packages/shared/package.json packages/shared/
 COPY packages/analyzers/package.json packages/analyzers/
 COPY packages/db/package.json packages/db/

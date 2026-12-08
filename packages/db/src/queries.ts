@@ -1,11 +1,12 @@
 // Read-side queries used by API routes and pages. Return API DTOs.
 import type { Prisma } from "@prisma/client";
-import { ciBadge, runState } from "@catalog/shared";
+import { blastRadius, ciBadge, runState } from "@catalog/shared";
 import type {
   CiWorkflow,
   Facets,
   Graph,
   ServiceDetail,
+  ServiceListItem,
   ServiceList,
   ServicesQuery,
   SourceDto,
@@ -113,6 +114,17 @@ export async function orgExists(orgId: string): Promise<boolean> {
   return (await prisma.org.count({ where: { id: orgId } })) > 0;
 }
 
+/** When the org was last synced from GitHub, and whether it can be synced now (spec 06). */
+export async function orgSyncStatus(
+  orgId: string,
+): Promise<{ syncedAt: Date | null; connected: boolean }> {
+  const org = await prisma.org.findUnique({
+    where: { id: orgId },
+    select: { syncedAt: true, githubInstallationId: true },
+  });
+  return { syncedAt: org?.syncedAt ?? null, connected: Boolean(org?.githubInstallationId) };
+}
+
 export async function firstOrgFor(userId: string): Promise<string | null> {
   const m = await prisma.membership.findFirst({ where: { userId }, orderBy: { orgId: "asc" } });
   return m?.orgId ?? null;
@@ -135,40 +147,65 @@ export function servicesWhere(orgId: string, query: ServicesQuery): Prisma.Servi
   return { orgId, AND: and };
 }
 
+const LIST_INCLUDE = {
+  repo: { select: { name: true } },
+  owners: { orderBy: { handle: "asc" } },
+  workflows: true,
+} satisfies Prisma.ServiceInclude;
+
+type ListRow = Prisma.ServiceGetPayload<{ include: typeof LIST_INCLUDE }>;
+
+/** Catalog rows with their CI badge (latest runs of the workflows covering each service). */
+async function toListItems(orgId: string, rows: ListRow[]): Promise<ServiceListItem[]> {
+  const runs = await prisma.ciRun.findMany({
+    where: { orgId, repo: { in: [...new Set(rows.map((s) => s.repo.name))] } },
+  });
+  return rows.map((s) => ({
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    repo: s.repo.name,
+    language: s.language,
+    framework: s.framework,
+    owners: s.owners.map((o) => o.handle),
+    ci: ciBadge(toCi(s.repo.name, s.workflows, runs).map((w) => w.run?.state ?? null)),
+  }));
+}
+
+/** Items whose CI badge is `ci` ("none": no badge). */
+export function filterByCi<T extends { ci: ServiceListItem["ci"] }>(
+  items: readonly T[],
+  ci: NonNullable<ServicesQuery["ci"]>,
+): T[] {
+  return items.filter((i) => (ci === "none" ? i.ci === null : i.ci === ci));
+}
+
 export async function listServices(orgId: string, query: ServicesQuery): Promise<ServiceList> {
   const where = servicesWhere(orgId, query);
+  const orderBy = [
+    { name: "asc" },
+    { id: "asc" },
+  ] satisfies Prisma.ServiceOrderByWithRelationInput[];
+  const page = { page: query.page, pageSize: PAGE_SIZE };
+  if (query.ci) {
+    // The badge comes from a join without a foreign key, so filter after loading.
+    // Fine at this scale (orgs of 5-20 teams; spec 06).
+    const rows = await prisma.service.findMany({ where, orderBy, include: LIST_INCLUDE });
+    const items = filterByCi(await toListItems(orgId, rows), query.ci);
+    const from = (query.page - 1) * PAGE_SIZE;
+    return { ...page, total: items.length, items: items.slice(from, from + PAGE_SIZE) };
+  }
   const [total, rows] = await Promise.all([
     prisma.service.count({ where }),
     prisma.service.findMany({
       where,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
+      orderBy,
       skip: (query.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: {
-        repo: { select: { name: true } },
-        owners: { orderBy: { handle: "asc" } },
-        workflows: true,
-      },
+      include: LIST_INCLUDE,
     }),
   ]);
-  const runs = await prisma.ciRun.findMany({
-    where: { orgId, repo: { in: [...new Set(rows.map((s) => s.repo.name))] } },
-  });
-  return {
-    total,
-    page: query.page,
-    pageSize: PAGE_SIZE,
-    items: rows.map((s) => ({
-      id: s.id,
-      name: s.name,
-      description: s.description,
-      repo: s.repo.name,
-      language: s.language,
-      framework: s.framework,
-      owners: s.owners.map((o) => o.handle),
-      ci: ciBadge(toCi(s.repo.name, s.workflows, runs).map((w) => w.run?.state ?? null)),
-    })),
-  };
+  return { ...page, total, items: await toListItems(orgId, rows) };
 }
 
 export async function listFacets(orgId: string): Promise<Facets> {
@@ -237,9 +274,15 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
     }
   }
   const warnings = toWarnings(repo, s.facts);
-  const runs = s.workflows.length
-    ? await prisma.ciRun.findMany({ where: { orgId: s.orgId, repo } })
-    : [];
+  const [runs, edges, orgServices] = await Promise.all([
+    s.workflows.length ? prisma.ciRun.findMany({ where: { orgId: s.orgId, repo } }) : [],
+    prisma.dependency.findMany({
+      where: { internal: true, targetServiceId: { not: null }, service: { orgId: s.orgId } },
+      select: { serviceId: true, targetServiceId: true },
+    }),
+    prisma.service.findMany({ where: { orgId: s.orgId }, select: { id: true, name: true } }),
+  ]);
+  const names = new Map(orgServices.map((o) => [o.id, o.name]));
   const detail: Omit<ServiceDetail, "sources"> = {
     id: s.id,
     orgId: s.orgId,
@@ -265,6 +308,16 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
       source: src(d.sourcePath),
     })),
     dependents: [...dependents.values()],
+    // Only edges between services of this org (targets never cross orgs; defense in depth).
+    blastRadius: blastRadius(
+      s.id,
+      edges.flatMap((e) =>
+        e.targetServiceId && names.has(e.targetServiceId)
+          ? [{ from: e.serviceId, to: e.targetServiceId }]
+          : [],
+      ),
+      names,
+    ),
     docs: s.docs.map((d) => ({
       title: d.title,
       path: d.path,

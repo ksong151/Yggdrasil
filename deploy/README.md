@@ -1,9 +1,8 @@
 # Deploying Catalog (preview)
 
-> **Not usable for real teams yet.** Production has no sign-in until GitHub
-> OAuth lands (the dev login is refused in production by design), and there is
-> no GitHub sync worker yet. This setup exists so the image, migrations and
-> health checks are tested early. The full guide will be `docs/SELF_HOSTING.md`.
+> **Preview.** Sign-in is GitHub only in production (the dev login is refused by
+> design), and the GitHub sync worker is an optional service (profile `github`).
+> Tested in CI with throwaway secrets, not yet run for a real team.
 
 ## What runs
 
@@ -12,6 +11,7 @@
 | `db` | `postgres:16` | Database, data in the `catalog-db` volume |
 | `migrate` | `tools` | Applies migrations, then exits; `web` waits for it |
 | `web` | `runtime` | The app on port `WEB_PORT` (default 3000), non-root, with a healthcheck on `/api/health` |
+| `worker` | `tools` | Optional (`--profile github`): syncs GitHub orgs (queued "Sync now" jobs, webhooks, polling every `SYNC_INTERVAL_MINUTES`), non-root |
 | `caddy` | `caddy:2` | Optional (`--profile https`): automatic HTTPS for `DOMAIN` |
 
 ## Run it
@@ -57,6 +57,37 @@ Notes:
 
 The web container refuses to start, with a message saying why, if
 `DATABASE_URL` or `AUTH_SECRET` is missing or invalid, or if `AUTH_DEV_MODE=1`.
+
+## Sign in with GitHub and sync an org
+
+Create a GitHub App (see `docs/alpha/RUN_LOCALLY.md`, "Sync a real GitHub org"),
+then add to `deploy/.env`:
+
+```
+AUTH_GITHUB_ID=<the App's Client ID>
+AUTH_GITHUB_SECRET=<a client secret>
+GITHUB_APP_ID=<the App ID>
+GITHUB_APP_PRIVATE_KEY_FILE=/path/outside/repo/github-app.pem
+# Optional:
+# GITHUB_INSTALLATION_ID=<only sync this installation>
+# SYNC_INTERVAL_MINUTES=10
+# GITHUB_WEBHOOK_SECRET=<only if the App's webhook can reach AUTH_URL>
+```
+
+The callback URL is `<AUTH_URL>/api/auth/callback/github`. The key file is
+mounted into the worker as a Compose secret (never an environment value or part
+of the image). The worker runs as uid 1000, so the file must be readable by it,
+e.g. `sudo chown 1000:1000 github-app.pem && sudo chmod 400 github-app.pem`.
+Keep it out of git; `*.pem` is in `.gitignore` and `.dockerignore`. Then:
+
+```bash
+docker compose --profile github up -d --build --wait
+```
+
+Without `--profile github` the worker doesn't run and no key file is needed.
+The catalog page's "Sync now" button queues a sync for the worker to pick up.
+The worker refuses to start, naming the setting, if `GITHUB_APP_ID` is missing
+or the key file can't be read.
 
 ## Building behind a TLS-inspecting proxy
 

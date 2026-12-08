@@ -142,6 +142,31 @@ jobs:
           curl -sf --max-time 5 http://localhost:3000/api/health
           test "$(docker compose exec -T web id -u)" != "0"
           docker compose run --rm migrate pnpm seed
+      - name: Check the GitHub sync worker (profile "github")
+        working-directory: deploy
+        run: |
+          # A throwaway key: the worker must start, read it as a non-root user and
+          # keep running even though GitHub rejects the fake App id.
+          openssl genrsa -out "$RUNNER_TEMP/throwaway.pem" 2048
+          chmod 644 "$RUNNER_TEMP/throwaway.pem"
+          export GITHUB_APP_PRIVATE_KEY_FILE="$RUNNER_TEMP/throwaway.pem"
+          # Later steps (logs, tear down) use the same project config.
+          echo "GITHUB_APP_PRIVATE_KEY_FILE=$GITHUB_APP_PRIVATE_KEY_FILE" >> "$GITHUB_ENV"
+          # Build on its own so a build failure shows here, not in worker.log.
+          docker compose --profile github build worker
+          if docker compose --profile github run --rm --no-deps -e GITHUB_APP_ID= worker > worker.log 2>&1; then
+            echo "worker started without GITHUB_APP_ID"; exit 1
+          fi
+          cat worker.log
+          grep -q "GITHUB_APP_ID" worker.log
+          GITHUB_APP_ID=1 docker compose --profile github up -d worker
+          sleep 15
+          cid="$(docker compose --profile github ps -q worker)"
+          test "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$cid")" = "running 0"
+          test "$(docker compose --profile github exec -T worker id -u)" != "0"
+          docker compose --profile github logs worker > worker-up.log
+          cat worker-up.log
+          grep -q "worker started" worker-up.log
       - name: Check the image refuses bad config and holds no .env
         working-directory: deploy
         run: |
@@ -151,11 +176,14 @@ jobs:
           grep -q "AUTH_SECRET" bad.log
           docker compose run --rm --no-deps --entrypoint sh migrate -c \
             '! find / -xdev -name ".env" -not -path "/proc/*" 2>/dev/null | grep -q .'
+          # No private key copied in from the build context (packages' own test certs aside).
+          docker compose run --rm --no-deps --entrypoint sh migrate -c \
+            '! find /app -xdev \( -name "*.pem" -o -name "*.key" \) -not -path "*/node_modules/*" | grep -q .'
       - name: Show stack logs
         if: failure()
         working-directory: deploy
-        run: docker compose ps -a && docker compose logs --tail 200
+        run: docker compose --profile github ps -a && docker compose --profile github logs --tail 200
       - name: Tear down
         if: always()
         working-directory: deploy
-        run: docker compose down -v
+        run: docker compose --profile github down -v

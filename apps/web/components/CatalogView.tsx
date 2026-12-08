@@ -17,6 +17,7 @@ function toSearch(q: ServicesQuery): string {
   if (q.q) p.set("q", q.q);
   if (q.owner) p.set("owner", q.owner);
   if (q.language) p.set("language", q.language);
+  if (q.ci) p.set("ci", q.ci);
   if (q.page > 1) p.set("page", String(q.page));
   return p.toString();
 }
@@ -108,6 +109,20 @@ export function CatalogView({ orgId, initial, initialQuery, facets }: Props) {
           {facets.languages.map((l) => (
             <option key={l}>{l}</option>
           ))}
+        </select>
+        <select
+          aria-label="Filter by CI status"
+          value={query.ci ?? ""}
+          onChange={(e) =>
+            set({ ci: (e.target.value || undefined) as ServicesQuery["ci"] | undefined })
+          }
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="">Any CI status</option>
+          <option value="failing">Failing</option>
+          <option value="running">Running</option>
+          <option value="passing">Passing</option>
+          <option value="none">No CI status</option>
         </select>
       </div>
 

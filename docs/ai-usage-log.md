@@ -235,3 +235,18 @@ Entry format:
 - Outcome: needed fixes
 - Human intervention: none
 - Notable: The must fix was a wrong belief about GitHub's API, written identically into the code, the fake and the tests, so the green suite proved nothing about it. Each fix was mutation-checked. Declined splitting into stacked PRs again: one feature, commits already split by layer.
+
+### 2026-12-04 — Blast radius, Sync now, CI filter, worker in Compose (spec 06)
+- Tool: Claude Code cloud session
+- What it did: Wrote spec 06 and built four small gaps Karl picked from a list of "easy additions": a transitive blast radius on service pages (a proposal stretch goal), last-synced time and a "Sync now" button, a CI status filter, and the sync worker as an opt-in Compose service. Started a Docker daemon in the sandbox, built the tools image, and ran db + migrate + worker as uid 1000 with a mounted throwaway key; the worker claimed a queued job, so the "Sync now" path works end to end in Compose.
+- Outcome: worked first try for the code; the Docker check needed workarounds (apt blocked behind the proxy, so the full `node:22-bookworm` base; Docker Hub rate limits, so the stack ran from the locally built image).
+- Human intervention: Karl chose which gaps to build.
+- Notable: A dev server started after `pnpm build` reloaded the sign-in page in a loop until `.next` was cleared; only the local check was affected.
+
+
+### 2026-12-04 — Reviewer subagent on spec 06, and fixes
+- Tool: `reviewer` subagent, then Claude Code cloud session
+- What it did: 1 must fix, 4 should fix, 4 nits. The must fix: the Compose secret's default path `deploy/github-app.pem` is inside the build context, and `.dockerignore`'s bare `*.pem` only matches at the context root, so the App's private key would have been copied into the tools image (and nothing in `.gitignore` kept it out of git). Fixed with `**/*.pem` (and `.key`, `.crt`), `*.pem`/`*.key` in `.gitignore`, and a CI check that the image holds no key file. Also fixed: the worker check in CI now asserts zero restarts and a "worker started" log line instead of the absence of an error, and builds the image in its own line; a 202 with an unexpected body no longer says "Couldn't reach the server"; the README's `chmod` needed `sudo` after the `chown`.
+- Outcome: needed fixes
+- Human intervention: none
+- Notable: Confirmed the must fix rather than trusting it: a scratch `FROM scratch` build showed `*.pem` lets `deploy/github-app.pem` in and `**/*.pem` doesn't, and the real tools image built with a key at the default path holds none. Mutation-checked 15 changes to the new logic. Two survived: a self-edge filter in the blast radius was dead code (`seen` already covers it) and was removed; truncating a CI-filtered page went unnoticed, so the Postgres test now checks page sizes and page 2. The first pass at the Postgres mutations "killed" them only because `DATABASE_URL` wasn't set and every test failed; a mutation run has to check *why* the suite failed.

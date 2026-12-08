@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { servicesWhere, toCi, toGraph, toWarnings } from "./queries";
+import { filterByCi, servicesWhere, toCi, toGraph, toWarnings } from "./queries";
 
 describe("servicesWhere", () => {
   it("scopes to the org with no filters", () => {
@@ -160,5 +160,23 @@ describe("toCi", () => {
       [run("r", ".github/workflows/ci.yml", null, "in_progress")],
     );
     expect(w?.run?.state).toBe("running");
+  });
+});
+
+describe("filterByCi (spec 06)", () => {
+  const items = [
+    { id: "a", ci: "failing" as const },
+    { id: "b", ci: "passing" as const },
+    { id: "c", ci: null },
+    { id: "d", ci: "running" as const },
+    { id: "e", ci: "failing" as const },
+  ];
+  it("keeps only services with that badge", () => {
+    expect(filterByCi(items, "failing").map((i) => i.id)).toEqual(["a", "e"]);
+    expect(filterByCi(items, "running").map((i) => i.id)).toEqual(["d"]);
+    expect(filterByCi(items, "passing").map((i) => i.id)).toEqual(["b"]);
+  });
+  it("treats none as no badge", () => {
+    expect(filterByCi(items, "none").map((i) => i.id)).toEqual(["c"]);
   });
 });

@@ -145,6 +145,17 @@ describe("CatalogView", () => {
     );
   });
 
+  it("sends the CI status filter to the API", async () => {
+    renderView();
+    fireEvent.change(screen.getByLabelText("Filter by CI status"), {
+      target: { value: "failing" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/orgs/acme/services?ci=failing", expect.anything());
+  });
+
   it("focuses the search box when you press /", () => {
     renderView();
     fireEvent.keyDown(window, { key: "/" });

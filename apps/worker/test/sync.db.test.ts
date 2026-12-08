@@ -8,6 +8,8 @@ import {
   enqueueSync,
   getService,
   listServices,
+  orgSyncStatus,
+  PAGE_SIZE,
   prisma,
   prismaSyncQueue,
   prismaSyncStore,
@@ -141,6 +143,43 @@ describe("sync into Postgres, repo removed", () => {
     expect(await prisma.syncSnapshot.count({ where: { orgId, repo: "inventory-service" } })).toBe(
       0,
     );
+  });
+});
+
+describe("read side on Postgres: blast radius and CI filter (spec 06)", () => {
+  it("walks dependents transitively and filters the catalog by CI badge", async () => {
+    const env = acmeOnFakeGitHub();
+    env.fake.addRun("storefront", {
+      path: ".github/workflows/checkout-api.yml",
+      conclusion: "failure",
+    });
+    env.fake.addRun("inventory-service", { path: ".github/workflows/ci.yaml" });
+    await syncInstallation({ github: env.github, store: prismaSyncStore }, INSTALLATION_ID);
+
+    const status = await orgSyncStatus(orgId);
+    expect(status.connected).toBe(true);
+    expect(Date.now() - (status.syncedAt?.getTime() ?? 0)).toBeLessThan(60_000);
+    expect(await orgSyncStatus("no-such-org")).toEqual({ syncedAt: null, connected: false });
+
+    const uiKit = await getService(`${orgId}.ui-kit`);
+    const direct = uiKit?.blastRadius.filter((b) => b.depth === 1).map((b) => b.name);
+    expect(direct).toEqual(expect.arrayContaining(["admin-console", "cart-widget"]));
+    expect(uiKit?.blastRadius.every((b) => b.id.startsWith(`${orgId}.`))).toBe(true);
+    expect(uiKit?.blastRadius.some((b) => b.id === `${orgId}.ui-kit`)).toBe(false);
+
+    const failing = await listServices(orgId, { page: 1, ci: "failing" });
+    expect(failing).toMatchObject({ total: 1, items: [{ name: "checkout-api", ci: "failing" }] });
+    const passing = await listServices(orgId, { page: 1, ci: "passing" });
+    expect(passing.items.map((i) => i.name)).toEqual(["inventory-service"]);
+    const all = await listServices(orgId, { page: 1 });
+    const none = await listServices(orgId, { page: 1, ci: "none" });
+    expect(none.total).toBe(all.total - 2);
+    expect(none.items.every((i) => i.ci === null)).toBe(true);
+    // Paging runs after the filter: page 1 is full up to PAGE_SIZE, page 2 holds the rest.
+    expect(none.items).toHaveLength(Math.min(none.total, PAGE_SIZE));
+    const page2 = await listServices(orgId, { page: 2, ci: "none" });
+    expect(page2).toMatchObject({ total: none.total, page: 2 });
+    expect(page2.items).toHaveLength(Math.max(0, none.total - PAGE_SIZE));
   });
 });
 

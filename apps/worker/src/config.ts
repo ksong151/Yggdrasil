@@ -42,7 +42,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
-    throw new Error(`Missing or invalid settings in .env:\n${problems.join("\n")}`);
+    throw new Error(
+      `Missing or invalid settings (in .env, or the environment):\n${problems.join("\n")}`,
+    );
   }
   const keyPath = resolveKeyPath(parsed.data.GITHUB_APP_PRIVATE_KEY_PATH, env);
   let privateKey: string;

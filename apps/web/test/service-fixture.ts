@@ -68,6 +68,7 @@ export const checkoutApi: ServiceDetail = {
       source: src("packages/checkout-api/docs/runbook.md"),
     },
   ],
+  blastRadius: [{ id: "acme.storefront-web", name: "storefront-web", depth: 1, via: null }],
   ci: [
     {
       name: "Checkout API",

@@ -2,8 +2,8 @@
 Last updated: 2026-12-04
 
 ## Status
-Current task: CI status from GitHub Actions (spec 05), built and tested against a fake GitHub; in review.
-`pnpm check`: passing (379 tests). `pnpm test:db`: passing (6 Postgres integration tests).
+Current task: blast radius, Sync now, CI filter and the worker in Compose (spec 06); in review.
+`pnpm check`: passing (399 tests). `pnpm test:db`: passing (7 Postgres integration tests).
 
 ## Alpha tasks
 - [x] 1. Scaffold monorepo
@@ -27,12 +27,13 @@ Current task: CI status from GitHub Actions (spec 05), built and tested against 
 - Real: Postgres schema + idempotent `pnpm seed`; catalog search/filters/pagination, service page, dependency graph with focus/depth, all reading only from Postgres; REST API with zod and 401/400/404/403.
 - Real: CI on pull requests (check, migrate, seed twice, build, a Puppeteer smoke test, and the production Docker stack); Puppeteer screenshots (`pnpm screenshots`); `docs/alpha/RUN_LOCALLY.md`.
 - Real: service pages list files the analyzers couldn't read; public `/api/health`; startup configuration check.
-- Preview (not yet usable for real teams): production Docker image + `deploy/` Compose stack. Production has no sign-in until GitHub OAuth (spec 01).
+- Preview (not yet run for a real team): production Docker image + `deploy/` Compose stack, with GitHub sign-in and an optional sync worker (`--profile github`, App key as a Compose secret, non-root). CI builds the stack and checks the worker starts, reads its key and refuses a missing `GITHUB_APP_ID`.
 - Real: GitHub sync (spec 02). `packages/github` (App JWT, installation tokens, rate-limit waits, ETags) and `apps/worker` (`pnpm sync` once, `pnpm worker` with a Postgres queue + 10-minute polling). Fetches only the files analyzers read, reuses unchanged repos via 304s, writes rows with the same code as the seed, isolates failing repos. `POST /api/orgs/:orgId/sync` and an HMAC-verified webhook route. Tested against an in-process fake GitHub over the 13 fixture repos, plus Postgres integration tests in CI.
 - Real: CI status (spec 05). A pure workflows analyzer (`.github/workflows/*.yml`, monorepo mapping via `push` `paths` filters, malformed files → warnings) and, during sync, the latest default-branch run per workflow (one conditional request per repo, stored in `CiRun`). Service pages have a CI section and catalog rows a pass/fail badge. A missing Actions: Read permission is a warning, not a failure. The fixture org shows workflows with "No runs synced".
+- Real: blast radius (spec 06): every service that depends on this one directly or transitively, with hops and the service in between, plus a link to the focused graph. Catalog shows when the org was last synced, a "Sync now" button for GitHub-connected orgs, and a CI status filter.
 - Fixture data: the demo org is still `fixtures/orgs/acme` (fictional Acme Outfitters, `example.com` emails), loaded by `pnpm seed`.
 - Login: dev-only credentials provider (`AUTH_DEV_MODE=1`, development/test only), plus GitHub sign-in (spec 01) when `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` are set. GitHub sign-in is built and tested against mocks; a real login needs the OAuth app (Break prep).
-- Not built: a "Sync now" button (the API exists), the worker in the Docker Compose stack, `workflow_run` webhooks (runs arrive with the next sync), LLM summaries, the fuller e2e suite (spec 04).
+- Not built: `workflow_run` webhooks (runs arrive with the next sync), LLM summaries, the fuller e2e suite (spec 04).
 
 ## Needs human
 - Give the GitHub App **Actions: Read** and accept the new permission on the test org (needed for CI status).
@@ -44,7 +45,7 @@ Current task: CI status from GitHub Actions (spec 05), built and tested against 
 None.
 
 ## Next steps
-- Merge the CI status PR once CI is green, then the real-org run above (check the CI section shows real runs).
-- Refresh screenshots for the final writeup (warnings section, GitHub sign-in button, CI section, a GitHub-synced org).
+- Merge the spec 06 PR once CI is green, then the real-org run above (check the CI section shows real runs and "Sync now" with `pnpm worker` running).
+- Refresh screenshots for the final writeup (warnings section, GitHub sign-in button, CI section, blast radius, a GitHub-synced org).
 - Demo script (3–5 minutes, ending with a live CODEOWNERS edit → `pnpm sync` → refresh).
 - Final writeup (due 2026-12-10).

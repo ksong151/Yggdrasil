@@ -9,8 +9,10 @@ docs/alpha/*.png
 coverage
 .claude
 .github
-*.pem
-*.key
-*.crt
+# Keys anywhere in the context (Docker matches bare patterns only at the root),
+# e.g. deploy/github-app.pem, the Compose secret's default path.
+**/*.pem
+**/*.key
+**/*.crt
 smoke-screenshots
 dev.log
